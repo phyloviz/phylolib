@@ -33,7 +33,7 @@ name, respective type and options. The usage of this command line application ca
 ```
 Usage:
     phylolib help
-    phylolib distance (hamming|grapetree|kimura) [options]
+    phylolib distance (hamming|asymmetric|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
@@ -67,8 +67,9 @@ value is treated as a missing call at that locus and reported as unrecognised. A
 ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
 
 `distance hamming` compares only the loci called in both profiles and counts those that differ (pairwise deletion),
-so a missing call never adds to the distance. `distance grapetree` compares only the loci called in the second
-profile of each pair, giving an asymmetric matrix of proportions, as in GrapeTree's MSTree V2.
+so a missing call never adds to the distance. `distance asymmetric` compares only the loci called in the second
+profile of each pair, giving an asymmetric matrix of proportions: it is the asymmetric distance of GrapeTree's MSTree V2,
+divided by the number of loci. Its former name, `grapetree`, still works but is deprecated and logs a warning.
 
 You can also run multiple commands by concatenating them with a ":" character like this:
 

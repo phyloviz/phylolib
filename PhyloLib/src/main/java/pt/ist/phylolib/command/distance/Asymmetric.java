@@ -3,9 +3,11 @@ package pt.ist.phylolib.command.distance;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.dataset.Profile;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.reflection.Alias;
 
 /**
- * Responsible for calculating a {@link Matrix distance matrix} from a {@link Dataset phylogenetic dataset} using the GrapeTree distance calculation.
+ * Responsible for calculating a {@link Matrix distance matrix} from a {@link Dataset phylogenetic dataset} using the
+ * asymmetric distance of GrapeTree's MSTree V2. Its former name, {@code grapetree}, is a deprecated alias.
  * <p>
  * Missing data: only loci called in the reference profile {@code j} are compared, so the matrix is asymmetric. This
  * is model §6 {@code asymmetric} (Algorithm 5) of the missing-data models document
@@ -13,7 +15,8 @@ import pt.ist.phylolib.data.matrix.Matrix;
  * GrapeTree returns {@code L · diff / obs}, which differs by the constant factor L (§6). When the reference has no
  * called locus, nothing can be compared and the distance is 1, the largest value on this scale.
  */
-public final class GrapeTree extends Distance {
+@Alias(value = "grapetree", deprecated = true)
+public final class Asymmetric extends Distance {
 
 	@Override
 	protected boolean symmetric() {

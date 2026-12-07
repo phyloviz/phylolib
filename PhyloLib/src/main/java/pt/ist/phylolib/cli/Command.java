@@ -68,7 +68,9 @@ public enum Command {
 	 * @return the constructor of the specified type for this command
 	 */
 	public Constructor<?> type(String name) {
-		return (types == null ? types = Types.get(command) : types).get(name);
+		Constructor<?> constructor = (types == null ? types = Types.get(command) : types).get(name);
+		Types.warnIfDeprecated(name, constructor);
+		return constructor;
 	}
 
 }

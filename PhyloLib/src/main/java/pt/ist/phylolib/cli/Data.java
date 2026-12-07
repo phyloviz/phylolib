@@ -49,7 +49,9 @@ public enum Data {
 	 * @return the constructor of the specified processor type for this data type
 	 */
 	public Constructor<?> type(String name) {
-		return (types == null ? types = Types.get(processor) : types).get(name);
+		Constructor<?> constructor = (types == null ? types = Types.get(processor) : types).get(name);
+		Types.warnIfDeprecated(name, constructor);
+		return constructor;
 	}
 
 }
