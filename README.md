@@ -39,7 +39,7 @@ Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
     phylolib cluster (bounds) [options]
-    phylolib distance (hamming|asymmetric|missingasdifference|asallele|pairdelete|kimura) [options]
+    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
@@ -107,6 +107,13 @@ and local branch recrafting:
 phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds : optimization lbr --out=newick:mstreev2.nwk
 ```
 
+**A minimum spanning tree for a wgMLST scheme.** Accessory loci may be truly absent rather than missing, so use the
+wgMLST variant of the asymmetric distance, which charges a missing locus by how common that locus is:
+
+```
+phylolib distance wgmlst --dataset=ml:wgmlst_profiles.tsv : algorithm edmonds : optimization lbr --out=newick:mstreev2_wgmlst.nwk
+```
+
 **Which outbreak clusters hold whatever the missing calls are.** Group isolates within 10 allelic differences and
 write, for each isolate, its certain cluster, its possible cluster and how many of its pairs are undetermined:
 
@@ -157,8 +164,14 @@ ignored. After reading, PhyloLib reports how many profiles and loci were read an
 
 `distance hamming` compares only the loci called in both profiles and counts those that differ (pairwise deletion),
 so a missing call never adds to the distance. `distance asymmetric` compares only the loci called in the second
-profile of each pair, giving an asymmetric matrix of proportions: it is the asymmetric distance of GrapeTree's MSTree V2,
-divided by the number of loci. Its former name, `grapetree`, still works but is deprecated and logs a warning.
+profile of each pair, giving an asymmetric matrix of proportions: it is the asymmetric distance of GrapeTree's MSTree V2, on the scale
+as GrapeTree writes it in its distance matrix. Its former name, `grapetree`, still works but is deprecated and logs a
+warning.
+
+`distance wgmlst` is the same asymmetric distance for wgMLST schemes, where an accessory locus can be truly absent
+rather than missing (GrapeTree's `--wgMLST`). A locus missing in a profile but called in the reference does not count as
+a full difference: it counts the proportion of pairs of profiles that both call that locus, close to 1 for a core locus
+and close to 0 for a rare accessory one. On the same data its values match those of GrapeTree.
 
 Three more distances treat missing calls in other ways, for comparison: `distance missingasdifference` counts a
 locus with a missing call in either profile as a difference (the largest distance any values of the missing calls

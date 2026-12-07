@@ -13,8 +13,9 @@ import pt.ist.phylolib.reflection.Alias;
  * Missing data: only loci called in the reference profile {@code j} are compared, so the matrix is asymmetric. This
  * is model §6 {@code asymmetric} (Algorithm 5) of the missing-data models document
  * ({@code missing_data_models_formulas.docx}), the distance of MSTree V2. It returns {@code diff / obs}, a proportion;
- * GrapeTree returns {@code L · diff / obs}, which differs by the constant factor L (§6). When the reference has no
- * called locus, nothing can be compared and the distance is 1, the largest value on this scale.
+ * GrapeTree builds its trees from {@code L · diff / obs}, which differs by the constant factor L (§6), and writes
+ * {@code diff / obs} as its distance matrix, the same values as here. When the reference has no called locus, nothing
+ * can be compared and the distance is 1, the largest value on this scale. For wgMLST schemes, see {@link WgMLST}.
  */
 @Alias(value = "grapetree", deprecated = true)
 public final class Asymmetric extends Distance {

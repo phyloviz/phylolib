@@ -21,7 +21,7 @@ public class TypesTest {
 
 		assertEquals(types.get("asymmetric").getDeclaringClass(), Asymmetric.class);
 		assertFalse(types.containsKey("grapetreedistance"));
-		for (String name : new String[] { "hamming", "missingasdifference", "asallele", "pairdelete", "kimura" })
+		for (String name : new String[] { "hamming", "asymmetric", "wgmlst", "missingasdifference", "asallele", "pairdelete", "kimura" })
 			assertTrue(types.containsKey(name), name);
 	}
 
