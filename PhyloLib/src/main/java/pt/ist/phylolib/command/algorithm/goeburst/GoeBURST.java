@@ -16,6 +16,9 @@ import java.util.List;
 
 public class GoeBURST extends Algorithm {
 
+    private static final String NOT_WHOLE = "goeburst requires non-negative whole-number distances, such as those of "
+            + "'distance hamming', but found %s between '%s' and '%s'";
+
     private int lvs = 3;
     private boolean distanceScopeConfigured;
 
@@ -60,6 +63,9 @@ public class GoeBURST extends Algorithm {
                 if (i == j)
                     continue;
                 double d = matrix.distance(i, j);
+                // Pairs above a sparse matrix's threshold are infinite and simply not linked
+                if (Double.isNaN(d) || d < 0 || (!Double.isInfinite(d) && d != Math.rint(d)))
+                    throw new IllegalArgumentException(String.format(NOT_WHOLE, d, ids[i], ids[j]));
                 if (d > 0 && d <= lvs) {
                     lv[i][(int) d - 1]++;
                 }

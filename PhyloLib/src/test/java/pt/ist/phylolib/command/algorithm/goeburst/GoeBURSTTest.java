@@ -106,4 +106,22 @@ public class GoeBURSTTest {
 		goeburst.init(new Context(), options);
 		return goeburst.process(matrix);
 	}
+
+	@DataProvider
+	public Object[][] notWhole() {
+		return new Object[][] { { 0.5 }, { 1.5 }, { -1.0 }, { Double.NaN } };
+	}
+
+	@Test(dataProvider = "notWhole", expectedExceptions = IllegalArgumentException.class)
+	public void process_NotWholeDistance_Fails(double distance) {
+		Matrix matrix = new Matrix(true, new String[] { "0", "1", "2" }, new double[][] {
+				{},
+				{ 1.0 },
+				{ 2.0, distance } });
+		GoeBURST algorithm = new GoeBURST();
+		algorithm.init(null, new Options());
+
+		algorithm.process(matrix);
+	}
+
 }
