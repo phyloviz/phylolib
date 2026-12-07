@@ -66,6 +66,10 @@ without any allele is a header and is skipped. Alleles are non-negative integers
 value is treated as a missing call at that locus and reported as unrecognised. A profile without any called locus is
 ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
 
+`distance hamming` compares only the loci called in both profiles and counts those that differ (pairwise deletion),
+so a missing call never adds to the distance. `distance grapetree` compares only the loci called in the second
+profile of each pair, giving an asymmetric matrix of proportions, as in GrapeTree's MSTree V2.
+
 You can also run multiple commands by concatenating them with a ":" character like this:
 
 ```

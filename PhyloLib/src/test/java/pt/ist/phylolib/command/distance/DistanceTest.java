@@ -22,8 +22,8 @@ public class DistanceTest {
 
 		assertEquals(matrix.size(), 2);
 		assertEquals(matrix.distance(0, 0), 0);
-		assertEquals(matrix.distance(0, 1), 3);
-		assertEquals(matrix.distance(1, 0), 3);
+		assertEquals(matrix.distance(0, 1), 2);
+		assertEquals(matrix.distance(1, 0), 2);
 		assertEquals(matrix.distance(1, 1), 0);
 	}
 
