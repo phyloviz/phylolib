@@ -102,10 +102,20 @@ missing calls pair by pair, and link profiles that differ at up to 7 loci with g
 phylolib filter loci --threshold=0.95 --dataset=ml:profiles.tsv : distance hamming : algorithm goeburst --lvs=7 --out=newick:goeburst.nwk
 ```
 
-**Also drop poorly assembled isolates.** Remove isolates calling fewer than 90% of the loci first, then filter the loci:
+**Also drop poorly assembled isolates, before choosing the loci.** Remove isolates calling fewer than 90% of the loci
+first, then keep the loci called in 95% of the remaining isolates, so that a few poor assemblies do not push good loci
+below the threshold:
 
 ```
 phylolib filter isolates --threshold=0.9 --dataset=ml:profiles.tsv : filter loci --threshold=0.95 : distance hamming : algorithm goeburst --out=newick:goeburst.nwk
+```
+
+**Also drop poorly assembled isolates, after choosing the loci (as ReporTree does).** Keep the loci called in 95% of
+all isolates first, then remove the isolates calling fewer than 90% of those loci. This is ReporTree's
+`--site-inclusion 0.95 --loci-called 0.9`, and keeps the same loci and isolates:
+
+```
+phylolib filter loci --threshold=0.95 --dataset=ml:profiles.tsv : filter isolates --threshold=0.9 : distance hamming : algorithm goeburst --out=newick:goeburst.nwk
 ```
 
 **GrapeTree's MSTree V2.** The same tree as `grapetree -p profiles.tsv -m MSTreeV2`: the asymmetric distance, the
@@ -228,6 +238,9 @@ phylolib filter isolates --threshold=0.9 --dataset=ml:dataset.txt : filter loci 
 
 `filter loci` followed by `distance hamming` is the usual cgMLST rule: a locus threshold, then pairwise deletion of the
 missing calls that remain. With `--threshold=1` only loci called in every profile are kept (complete deletion).
+`filter loci` keeps the same loci as chewBBACA's `ExtractCgMLST` at the same threshold. The order of the filters
+matters: isolates first judges the loci on the better isolates only, while loci first, as ReporTree does, judges the
+isolates on the core loci only; both orders are shown in the examples above.
 
 ### Branch lengths
 
