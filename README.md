@@ -56,6 +56,7 @@ Options:
                    --cutoff=<number>  cluster bounds: largest number of differing loci between two profiles of the same cluster (required)
                    --tiebreak=<name>  edmonds: ranks the profiles from the most central (eburst|harmonic), rounds each distance to a whole number of loci and, among equal distances, prefers the edge from the more central profile, as GrapeTree's MSTree V2 (which uses harmonic)
                    --shortcut=<n>     edmonds: first attaches each profile to a more central profile at most n loci away, as GrapeTree's MSTree V2; auto is 2, 5, 10 or 20 by number of profiles
+                   --weights=<name>   lbr: ranks the profiles from the most central (harmonic|eburst) to recraft branches, as GrapeTree's MSTree V2 [default: harmonic]
 ```
 
 ### Commands
@@ -70,7 +71,7 @@ kind that can be repeated, such as `filter` and `optimization`, run in the order
 | `distance` | computes the distance between every pair of profiles | profiles | matrix |
 | `correction` | corrects distances for multiple substitutions at a site (sequence data) | matrix | matrix |
 | `algorithm` | infers a tree or minimum spanning tree from the distances | matrix | tree |
-| `optimization` | improves a tree by local rearrangements | tree | tree |
+| `optimization` | improves a tree by local rearrangements: `lbr` is the local branch recrafting of GrapeTree's MSTree V2 | tree | tree |
 | `lengths` | keeps the edges of a tree and sets each branch length to the distance between the two profiles it joins | tree and profiles | tree |
 
 Input comes from the option of the first command that needs it (`--dataset`, `--matrix` or `--tree`), and each later
@@ -88,6 +89,7 @@ command uses the result of the one before. A command writes its result only if i
 | `--cutoff=<n>` | `cluster bounds` | the largest number of differing loci between two profiles of the same cluster, such as an outbreak cut-off | required |
 | `--tiebreak=<name>` | `edmonds` | ranks the profiles from the most central, by `eburst` (most single-locus variants, as goeBURST) or `harmonic` (smallest harmonic mean distance); rounds each distance to a whole number of loci and, among edges of equal length, prefers the one from the more central profile. GrapeTree's MSTree V2 uses `harmonic` | exact Edmonds |
 | `--shortcut=<n>` | `edmonds` | before Edmonds, attaches each profile directly to a more central profile at most n loci away, as GrapeTree's MSTree V2 does; `auto` is 2, 5, 10 or 20 for fewer than 3000, 10000, 30000 or more profiles | none |
+| `--weights=<name>` | `lbr` | how `lbr` ranks the profiles from the most central, `harmonic` or `eburst`, as for `--tiebreak` | harmonic |
 | `-l`, `--lvs=<n>` | `goeburst` | the level ℓ: links only profiles differing at no more than this many loci; each connected group is a clonal complex. Ties are broken as in PHYLOViZ (see below) | 3 |
 | `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
 
@@ -106,26 +108,33 @@ phylolib filter loci --threshold=0.95 --dataset=ml:profiles.tsv : distance hammi
 phylolib filter isolates --threshold=0.9 --dataset=ml:profiles.tsv : filter loci --threshold=0.95 : distance hamming : algorithm goeburst --out=newick:goeburst.nwk
 ```
 
-**A minimum spanning tree as GrapeTree's MSTree V2 builds it.** Use the asymmetric distance, the directed Edmonds tree
-and local branch recrafting:
+**GrapeTree's MSTree V2.** The same tree as `grapetree -p profiles.tsv -m MSTreeV2`: the asymmetric distance, the
+Edmonds tree prepared as MSTree V2 prepares it, local branch recrafting, and branches labelled in allelic differences:
 
 ```
-phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds : optimization lbr --out=newick:mstreev2.nwk
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds --tiebreak=harmonic --shortcut=auto : optimization lbr : lengths hamming --out=newick:mstreev2.nwk
 ```
 
-**GrapeTree's minimum spanning tree before branch recrafting.** Prepare the matrix as MSTree V2 does: rank the
-profiles by harmonic mean distance, attach very close profiles to the more central one, and break ties between edges
-of equal rounded length in favour of the more central profile; then label the branches in allelic differences:
+**MSTree V2 for a wgMLST scheme.** Accessory loci may be truly absent rather than missing, so use the wgMLST variant
+of the asymmetric distance, which charges a missing locus by how common that locus is (GrapeTree's `--wgMLST`):
+
+```
+phylolib distance wgmlst --dataset=ml:wgmlst_profiles.tsv : algorithm edmonds --tiebreak=harmonic --shortcut=auto : optimization lbr : lengths hamming --out=newick:mstreev2_wgmlst.nwk
+```
+
+**MSTree V2 without branch recrafting.** Leave out `optimization lbr` (GrapeTree's `-m MSTree -x asymmetric
+--heuristic harmonic`):
 
 ```
 phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds --tiebreak=harmonic --shortcut=auto : lengths hamming --out=newick:mst.nwk
 ```
 
-**A minimum spanning tree for a wgMLST scheme.** Accessory loci may be truly absent rather than missing, so use the
-wgMLST variant of the asymmetric distance, which charges a missing locus by how common that locus is:
+**MSTree V2 ranking profiles as goeBURST does.** Rank the profiles by their single-, double-, … locus variants instead
+of their harmonic mean distance, both to break ties and to recraft (GrapeTree's `-m MSTree -x asymmetric --heuristic
+eBurst --recraft`):
 
 ```
-phylolib distance wgmlst --dataset=ml:wgmlst_profiles.tsv : algorithm edmonds : optimization lbr --out=newick:mstreev2_wgmlst.nwk
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds --tiebreak=eburst --shortcut=auto : optimization lbr --weights=eburst : lengths hamming --out=newick:mstreev2_eburst.nwk
 ```
 
 **Branch lengths in allelic differences.** Choose the edges with the asymmetric distance but label each branch with
@@ -234,6 +243,26 @@ relabel a tree read from a file:
 ```
 phylolib lengths hamming --tree=newick:mst.nwk --dataset=ml:profiles.tsv --out=newick:mst_hamming.nwk
 ```
+
+### GrapeTree's MSTree V2
+
+MSTree V2 (Zhou et al., 2018) is built in PhyloLib from four steps, each usable on its own:
+
+1. `distance asymmetric` (or `wgmlst`): the distance that chooses the edges;
+2. `algorithm edmonds --tiebreak=harmonic --shortcut=auto`: identical profiles are handled as one, very close profiles
+   are attached to a more central one, and the Edmonds tree is built on distances rounded to whole numbers of loci,
+   preferring edges from more central profiles. With these options the branches carry the lengths with which MSTree
+   V2 builds the tree (rounded, and taken after the shortcuts); GrapeTree keeps them internal, and they decide the
+   order in which the next step treats the branches;
+3. `optimization lbr`: local branch recrafting, which may move a branch to a profile that is more likely the ancestor
+   or a contemporary of the other end;
+4. `lengths hamming`: each branch is labelled with the number of loci, called in both profiles, at which they differ,
+   the lengths GrapeTree writes.
+
+Each step follows the corresponding function of GrapeTree's `grapetree/module/MSTrees.py`, including the rounding of
+its internal lengths and its single-precision arithmetic, and the whole pipeline gives the same tree as GrapeTree with
+its Edmonds program on simulated datasets with missing calls and repeated profiles. Without that program GrapeTree
+falls back to another implementation, which can give a different tree.
 
 ### Distance bounds and certain clusters
 

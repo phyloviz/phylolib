@@ -64,8 +64,8 @@ public class EdmondsOptionsTest {
 		Tree tree = edmonds(new Context(), COUNTS, "harmonic", "auto");
 
 		assertEquals(edges(tree), Set.of("a-b", "a-c", "a-d"));
-		// the edges keep the distances of the matrix
-		assertEquals(tree.edges().filter(e -> e.to() == 3).findFirst().orElseThrow().distance(), 5.0);
+		// the edges carry the lengths with which MSTree V2 builds the tree: a took over c's distance 4 to d
+		assertEquals(tree.edges().filter(e -> e.to() == 3).findFirst().orElseThrow().distance(), 4.0);
 	}
 
 	@Test
@@ -79,6 +79,17 @@ public class EdmondsOptionsTest {
 
 		assertEquals(edges(tree), Set.of("ST1-ST2", "ST1-ST3"));
 		assertEquals(tree.edges().filter(e -> e.to() == 2).findFirst().orElseThrow().distance(), 0.0);
+	}
+
+	@Test
+	public void edmondsLength_AsGrapeTreeReadsItBack() {
+		// round(d) + weight + 0.999995, written with five decimals, read in single precision, less 1
+		assertEquals(Edmonds.edmondsLength(3, 0.25, true), 3.0);
+		// from the most central profile, weight 0: 1.999995 is read back below 2, so the length is 1 less
+		assertEquals(Edmonds.edmondsLength(1, 0, true), 0.0);
+		// but 4.999995 is rounded up to 5 in single precision, so the length stays 4
+		assertEquals(Edmonds.edmondsLength(4, 0, true), 4.0);
+		assertEquals(Edmonds.shortcutLength(2, 0.5, true), 2.0);
 	}
 
 	@Test(expectedExceptions = IllegalArgumentException.class)

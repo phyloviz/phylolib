@@ -56,15 +56,45 @@ public enum Centrality {
 	HARMONIC {
 		@Override
 		public double[] weights(double[][] distances, int[] copies) {
+			// in single precision and summed in the order NumPy sums, as GrapeTree computes it: profiles whose means
+			// are nearly equal would otherwise be ranked the other way round
 			int n = distances.length;
-			double[] mean = new double[n];
+			float[] mean = new float[n];
+			float[] terms = new float[n];
 			for (int i = 0; i < n; i++) {
-				double sum = 0;
-				for (double d : distances[i])
-					sum += 1 / (d + 0.1);
-				mean[i] = n / sum;
+				for (int j = 0; j < n; j++)
+					terms[j] = 1f / ((float) distances[i][j] + 0.1f);
+				mean[i] = n / pairwise(terms, 0, n);
 			}
 			return rank(n, Comparator.<Integer>comparingDouble(i -> mean[i]).thenComparing(i -> -copies[i]));
+		}
+
+		/**
+		 * Sums in single precision as NumPy does ({@code pairwise_sum}): eight running sums over blocks of up to 128
+		 * values, and halves of larger arrays summed separately.
+		 */
+		private float pairwise(float[] a, int from, int n) {
+			if (n < 8) {
+				float sum = 0;
+				for (int i = 0; i < n; i++)
+					sum += a[from + i];
+				return sum;
+			}
+			if (n <= 128) {
+				float[] r = new float[8];
+				System.arraycopy(a, from, r, 0, 8);
+				int i = 8;
+				for (; i < n - n % 8; i += 8)
+					for (int j = 0; j < 8; j++)
+						r[j] += a[from + i + j];
+				float sum = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
+				for (; i < n; i++)
+					sum += a[from + i];
+				return sum;
+			}
+			int half = n / 2;
+			half -= half % 8;
+			return pairwise(a, from, half) + pairwise(a, from + half, n - half);
 		}
 	};
 

@@ -9,91 +9,67 @@ import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 import pt.ist.phylolib.exception.MissingInputException;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.IntStream;
 
 /**
- * Responsible for optimizing a {@link Tree phylogenetic tree} into another.
+ * Responsible for optimizing a {@link Tree phylogenetic tree} into another, using the distances between its profiles.
  */
 public abstract class Optimization implements ICommand<Tree, Tree> {
 
-	private int loci;
-	private String[] ids;
+	private static final String NOT_IN_MATRIX = "%s needs every node of the tree to be a profile of the matrix, but %s "
+			+ "is not";
+
 	private Matrix matrix;
-	private Set<Edge> edges;
+	private Dataset dataset;
 
 	@Override
 	public void init(Context context, Options options) throws MissingInputException {
-		Dataset dataset = context.getDataset(options);
-		this.loci = dataset.profile(0).size();
-		this.ids = dataset.ids();
-		this.matrix = context.getMatrix(options);
-		this.edges = new HashSet<>();
+		matrix = context.getMatrix(options);
+		try {
+			dataset = context.getDataset(options);
+		} catch (MissingInputException exception) {
+			dataset = null; // a matrix of counts does not need the profiles
+		}
 	}
 
 	@Override
 	public final Tree process(Tree tree) {
-		tree = init(tree);
-		while (!edges.isEmpty()) {
-			Edge previous = select(edges, tree);
-			Edge current = join(loci, matrix, tree, previous);
-			reduce(edges, tree, previous, current);
+		// the nodes of the tree, matched to the profiles of the matrix by id
+		Map<String, Integer> index = new HashMap<>();
+		String[] ids = matrix.ids();
+		for (int i = 0; i < ids.length; i++)
+			index.put(ids[i], i);
+		String[] nodes = tree.ids();
+		int[] map = new int[nodes.length];
+		for (int i = 0; i < nodes.length; i++) {
+			Integer j = index.get(nodes[i]);
+			if (j == null)
+				throw new IllegalArgumentException(String.format(NOT_IN_MATRIX, getClass().getSimpleName().toLowerCase(),
+						"node '" + nodes[i] + "'"));
+			map[i] = j;
 		}
-		return tree;
-	}
-
-	private Tree init(Tree tree) {
-		Tree result = new Tree(ids);
-		Map<Integer, Integer> map = new HashMap<>(ids.length);
-		for (int i = 0; i < tree.ids().length; i++) {
-			String id = tree.ids()[i];
-			map.put(i, IntStream.range(0, ids.length).filter(j -> ids[j].equals(id)).findFirst().orElseThrow());
-		}
-		tree.edges().map(e -> new Edge(map.get(e.from()), map.get(e.to()), e.distance())).peek(result::add).forEach(edges::add);
-		return result;
-	}
-
-	private Edge select(Set<Edge> edges, Tree tree) {
-		Edge edge = select(edges);
-		tree.remove(edge);
-		return edge;
+		List<Edge> edges = new ArrayList<>();
+		tree.edges().forEach(e -> {
+			if (Math.max(e.from(), e.to()) >= map.length)
+				throw new IllegalArgumentException(String.format(NOT_IN_MATRIX,
+						getClass().getSimpleName().toLowerCase(), "an unnamed node"));
+			edges.add(new Edge(map[e.from()], map[e.to()], e.distance()));
+		});
+		return optimize(matrix, dataset, new Tree(ids, edges));
 	}
 
 	/**
-	 * Selects an edge of the given set of edges to be removed from the phylogenetic tree.
+	 * Optimizes the given tree, whose nodes are the profiles of the given matrix.
 	 *
-	 * @param edges the set of edges to choose from
+	 * @param matrix  the distances between the profiles
+	 * @param dataset the profiles, or null if they are not known
+	 * @param tree    the tree to optimize, with the same ids as the matrix
 	 *
-	 * @return the edge selected from the given set
+	 * @return the optimized tree, with the same ids as the matrix
 	 */
-	protected abstract Edge select(Set<Edge> edges);
-
-	/**
-	 * Gets an edge that connects the two clusters of a given tree.
-	 *
-	 * @param loci   the number of loci of each profile
-	 * @param matrix the distance matrix with the distances between each profile
-	 * @param tree   the phylogenetic tree with two clusters
-	 * @param edge   the previous edge that connected the tree
-	 *
-	 * @return an edge that connects the tree
-	 */
-	protected abstract Edge join(int loci, Matrix matrix, Tree tree, Edge edge);
-
-	/**
-	 * Reduces the given set of edges by removing the given edge and adds another given edge to the tree.
-	 *
-	 * @param edges    the set of edges to remove an edge from
-	 * @param tree     the phylogenetic tree to add an edge to
-	 * @param previous the edge to be removed from the set of edges
-	 * @param current  the edge to be added to the phylogenetic tree
-	 */
-	protected void reduce(Set<Edge> edges, Tree tree, Edge previous, Edge current) {
-		edges.remove(previous);
-		tree.add(current);
-	}
+	protected abstract Tree optimize(Matrix matrix, Dataset dataset, Tree tree);
 
 }

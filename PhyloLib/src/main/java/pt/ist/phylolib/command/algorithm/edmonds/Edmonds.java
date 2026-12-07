@@ -7,11 +7,15 @@ import pt.ist.phylolib.data.Context;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.matrix.Centrality;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.SchemeDistances;
 import pt.ist.phylolib.data.matrix.Scale;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 import pt.ist.phylolib.exception.MissingInputException;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.*;
 
 /**
@@ -30,15 +34,18 @@ import java.util.*;
  * </ul>
  * With either option, identical profiles are handled as one and attached to it afterwards with branches of length 0,
  * as GrapeTree does ({@code nonredundant}). Distances that are proportions, such as those of {@code asymmetric}, are
- * turned into numbers of differing loci by multiplying by the number of loci, which needs the profiles. The edges of
- * the tree keep the distances of the matrix.
+ * turned into numbers of differing loci by multiplying by the number of loci, which needs the profiles.
+ * <p>
+ * With either option, the branches of the tree carry the lengths with which MSTree V2 builds it, in the scale of the
+ * matrix: for an edge of the arborescence, its distance after the shortcuts, rounded to a whole number of loci, and 1
+ * less when GrapeTree's way of passing it to its Edmonds program takes it below that ({@link #edmondsLength}); for a
+ * shortcut, the whole part of its distance plus the weight of its source. GrapeTree never shows these lengths, but its
+ * branch recrafting starts from them, and so does {@code optimization lbr}; {@code lengths} gives the branches their
+ * final lengths. Without the options, the branches carry the distances of the matrix.
  */
 public final class Edmonds extends Algorithm {
 
 	private static final String TIEBREAK = "edmonds: unknown --tiebreak '%s'; use one of %s";
-	private static final String NO_PROFILES = "edmonds --tiebreak or --shortcut needs the profiles (--dataset) to turn "
-			+ "proportions into numbers of differing loci";
-	private static final String NOT_IN_DATASET = "edmonds: profile '%s' of the matrix is not in the dataset";
 	private static final String UNKNOWN_SCALE = "edmonds: the scale of the matrix is unknown, so --tiebreak and "
 			+ "--shortcut read its values as numbers of differing loci";
 	private static final int NONE = -2;
@@ -93,28 +100,16 @@ public final class Edmonds extends Algorithm {
 	private Tree prepared(Matrix matrix) {
 		int n = matrix.size();
 		String[] ids = matrix.ids();
-		double loci = loci(matrix);
-
-		// identical profiles are handled as one, the first of them
-		int[] representative = representatives(matrix);
-		List<Integer> distinct = new ArrayList<>();
-		int[] index = new int[n];
-		for (int i = 0; i < n; i++)
-			if (representative[i] == i) {
-				index[i] = distinct.size();
-				distinct.add(i);
-			}
+		SchemeDistances scheme = new SchemeDistances(matrix, dataset, "edmonds");
+		int[] representative = scheme.representatives();
+		List<Integer> distinct = scheme.distinct();
 		int m = distinct.size();
-		int[] copies = new int[m];
-		for (int i = 0; i < n; i++)
-			copies[index[representative[i]]]++;
-
+		int[] copies = scheme.copies();
 		// distances as numbers of differing loci, from profile a to the reference profile b
-		double[][] d = new double[m][m];
-		for (int a = 0; a < m; a++)
-			for (int b = 0; b < m; b++)
-				d[a][b] = a == b ? 0 : loci(matrix.distance(distinct.get(a), distinct.get(b)) * loci);
+		double[][] d = scheme.distances();
 		double[] weights = (tiebreak != null ? tiebreak : Centrality.EBURST).weights(d, copies);
+		// GrapeTree keeps harmonic weights, and the sums made with them, in single precision
+		boolean single = tiebreak == Centrality.HARMONIC;
 
 		// shortcuts: each attached profile leaves the arborescence and its source takes over its outgoing edges
 		List<int[]> links = new ArrayList<>();
@@ -149,79 +144,49 @@ public final class Edmonds extends Algorithm {
 					values[a][b] = a == b ? 0 : tiebreak != null ? Math.rint(value) + weights[kept.get(a)] : value;
 				}
 			}
-			exact(new Matrix(false, names, values)).edges().forEach(edge -> edges.add(
-					edge(matrix, distinct.get(kept.get(edge.from())), distinct.get(kept.get(edge.to())))));
+			double[][] built = e;
+			exact(new Matrix(false, names, values)).edges().forEach(edge -> {
+				int a = kept.get(edge.from()), b = kept.get(edge.to());
+				double length = tiebreak != null ? edmondsLength(Math.rint((float) built[a][b]), weights[a], single)
+						: built[a][b];
+				edges.add(new Edge(distinct.get(a), distinct.get(b), length / scheme.factor()));
+			});
 		}
 		for (int[] link : links)
-			edges.add(edge(matrix, distinct.get(link[0]), distinct.get(link[1])));
+			edges.add(new Edge(distinct.get(link[0]), distinct.get(link[1]),
+					shortcutLength(d[link[0]][link[1]], weights[link[0]], single) / scheme.factor()));
 		for (int i = 0; i < n; i++)
 			if (representative[i] != i)
 				edges.add(edge(matrix, representative[i], i));
 		return new Tree(ids, edges);
 	}
 
+	/**
+	 * Gets the length that GrapeTree's MSTree V2 gives an edge of its Edmonds tree, from the rounded distance and the
+	 * weight of the source ({@code methods._asymmetric}): it writes {@code round(d) + weight + 0.999995} with five
+	 * decimals to a file for its Edmonds program, which reads it in single precision and prints it with six significant
+	 * digits, and then takes the whole part less 1. This is round(d), except that it is 1 less for the edges from the
+	 * most central profile, whose weight is 0, unless the sum was rounded up on the way.
+	 */
+	static double edmondsLength(double rounded, double weight, boolean single) {
+		double sum = single ? (float) ((float) ((float) rounded + (float) weight) + (float) (1 - 0.000005))
+				: rounded + weight + (1 - 0.000005);
+		String written = new BigDecimal(sum).setScale(5, RoundingMode.HALF_EVEN).toPlainString();
+		float read = (float) Double.parseDouble(written);
+		double printed = new BigDecimal(read).round(new MathContext(6, RoundingMode.HALF_EVEN)).doubleValue();
+		return (long) printed - 1;
+	}
+
+	/**
+	 * Gets the length that GrapeTree's MSTree V2 gives a shortcut: the whole part of the distance plus the weight of
+	 * the source ({@code shortcut_links}).
+	 */
+	static double shortcutLength(double distance, double weight, boolean single) {
+		return (long) (single ? (float) ((float) distance + (float) weight) : (float) distance + weight);
+	}
+
 	private static Edge edge(Matrix matrix, int from, int to) {
 		return new Edge(from, to, matrix.distance(from, to));
-	}
-
-	/**
-	 * Gets the number that turns a distance of the matrix into a number of differing loci: the number of loci for
-	 * proportions, 1 otherwise.
-	 */
-	private double loci(Matrix matrix) {
-		if (matrix.kind().scale() != Scale.PROPORTION)
-			return 1;
-		if (dataset == null)
-			throw new IllegalArgumentException(NO_PROFILES);
-		return dataset.profile(0).size();
-	}
-
-	/**
-	 * Rounds away the error of floating point arithmetic in a number of differing loci, such as 2.9999999999999996
-	 * for 3, so that cutting or rounding it gives the same whole number as computing it exactly.
-	 */
-	private static double loci(double value) {
-		double whole = Math.rint(value);
-		return Math.abs(value - whole) <= 1e-9 * Math.max(1, Math.abs(value)) ? whole : value;
-	}
-
-	/**
-	 * Gets, for each profile, the first profile identical to it, itself if there is none before it. Profiles are
-	 * compared call by call when the profiles are known, and otherwise are identical when their distance is 0 both
-	 * ways.
-	 */
-	private int[] representatives(Matrix matrix) {
-		int n = matrix.size();
-		int[] representative = new int[n];
-		if (dataset != null) {
-			Map<String, Integer> profiles = new HashMap<>();
-			for (int i = 0; i < dataset.size(); i++)
-				profiles.put(dataset.profile(i).id(), i);
-			Map<List<Integer>, Integer> first = new HashMap<>();
-			for (int i = 0; i < n; i++) {
-				Integer p = profiles.get(matrix.ids()[i]);
-				if (p == null)
-					throw new IllegalArgumentException(String.format(NOT_IN_DATASET, matrix.ids()[i]));
-				List<Integer> calls = new ArrayList<>();
-				for (int l = 0; l < dataset.profile(p).size(); l++)
-					calls.add(dataset.profile(p).locus(l));
-				Integer earlier = first.putIfAbsent(calls, i);
-				representative[i] = earlier == null ? i : earlier;
-			}
-			return representative;
-		}
-		List<Integer> distinct = new ArrayList<>();
-		for (int i = 0; i < n; i++) {
-			representative[i] = i;
-			for (int r : distinct)
-				if (matrix.distance(i, r) == 0 && matrix.distance(r, i) == 0) {
-					representative[i] = r;
-					break;
-				}
-			if (representative[i] == i)
-				distinct.add(i);
-		}
-		return representative;
 	}
 
 	/**
