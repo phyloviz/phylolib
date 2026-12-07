@@ -14,7 +14,9 @@ public enum Option {
     LVS('l', Format.NATURAL, "3"),
     FORCE_DENSE('f', Format.FLAG, "false"),
     THRESHOLD('\0', Format.PROPORTION, "0.95"),
-    CUTOFF('\0', Format.NATURAL);
+    CUTOFF('\0', Format.NATURAL),
+    TIEBREAK('\0', Format.NAME),
+    SHORTCUT('\0', Format.NATURAL_OR_AUTO);
 
     private final String alias;
     private final Format format;

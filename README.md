@@ -54,6 +54,8 @@ Options:
     -f             --force-dense      goeburst, goeburstfullmst: keeps every distance in memory even when it exceeds the automatic 320 MiB budget
                    --threshold=<p>    filter loci: smallest proportion, from 0 to 1, of profiles that must call a locus to keep it; filter isolates: smallest proportion of loci a profile must call to keep it [default: 0.95]
                    --cutoff=<number>  cluster bounds: largest number of differing loci between two profiles of the same cluster (required)
+                   --tiebreak=<name>  edmonds: ranks the profiles from the most central (eburst|harmonic), rounds each distance to a whole number of loci and, among equal distances, prefers the edge from the more central profile, as GrapeTree's MSTree V2 (which uses harmonic)
+                   --shortcut=<n>     edmonds: first attaches each profile to a more central profile at most n loci away, as GrapeTree's MSTree V2; auto is 2, 5, 10 or 20 by number of profiles
 ```
 
 ### Commands
@@ -84,6 +86,8 @@ command uses the result of the one before. A command writes its result only if i
 | `-o`, `--out=<format>:<file>` | any command | where to write that command's result: `symmetric` or `asymmetric` for a matrix, `newick` or `nexus` for a tree, `tsv` for clusters | not written |
 | `--threshold=<p>` | `filter loci`, `filter isolates` | `filter loci` keeps a locus if at least this proportion of profiles call it; `filter isolates` keeps a profile if it calls at least this proportion of loci | 0.95 |
 | `--cutoff=<n>` | `cluster bounds` | the largest number of differing loci between two profiles of the same cluster, such as an outbreak cut-off | required |
+| `--tiebreak=<name>` | `edmonds` | ranks the profiles from the most central, by `eburst` (most single-locus variants, as goeBURST) or `harmonic` (smallest harmonic mean distance); rounds each distance to a whole number of loci and, among edges of equal length, prefers the one from the more central profile. GrapeTree's MSTree V2 uses `harmonic` | exact Edmonds |
+| `--shortcut=<n>` | `edmonds` | before Edmonds, attaches each profile directly to a more central profile at most n loci away, as GrapeTree's MSTree V2 does; `auto` is 2, 5, 10 or 20 for fewer than 3000, 10000, 30000 or more profiles | none |
 | `-l`, `--lvs=<n>` | `goeburst` | links only profiles differing at no more than this many loci, and breaks ties by counting single, double, … locus variants up to this level | 3 |
 | `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
 
@@ -107,6 +111,14 @@ and local branch recrafting:
 
 ```
 phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds : optimization lbr --out=newick:mstreev2.nwk
+```
+
+**GrapeTree's minimum spanning tree before branch recrafting.** Prepare the matrix as MSTree V2 does: rank the
+profiles by harmonic mean distance, attach very close profiles to the more central one, and break ties between edges
+of equal rounded length in favour of the more central profile; then label the branches in allelic differences:
+
+```
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds --tiebreak=harmonic --shortcut=auto : lengths hamming --out=newick:mst.nwk
 ```
 
 **A minimum spanning tree for a wgMLST scheme.** Accessory loci may be truly absent rather than missing, so use the
@@ -179,8 +191,9 @@ warning.
 
 `distance wgmlst` is the same asymmetric distance for wgMLST schemes, where an accessory locus can be truly absent
 rather than missing (GrapeTree's `--wgMLST`). A locus missing in a profile but called in the reference does not count as
-a full difference: it counts the proportion of pairs of profiles that both call that locus, close to 1 for a core locus
-and close to 0 for a rare accessory one. On the same data its values match those of GrapeTree.
+a full difference: it counts the proportion of pairs of distinct profiles that both call that locus, close to 1 for a
+core locus and close to 0 for a rare accessory one. Identical profiles count once, as in GrapeTree. On the same data
+its values match those of GrapeTree.
 
 Three more distances treat missing calls in other ways, for comparison: `distance missingasdifference` counts a
 locus with a missing call in either profile as a difference (the largest distance any values of the missing calls

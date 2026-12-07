@@ -39,6 +39,22 @@ public class WgMLSTTest {
 	}
 
 	@Test
+	public void process_IdenticalProfiles_CountOnceInPrevalence() {
+		// a copy of a changes nothing, as in GrapeTree: the values among a, b and c are those of the hand case
+		Matrix matrix = new WgMLST().process(new Dataset(Arrays.asList(new Profile("a", "111"), new Profile("b", "1 2"),
+				new Profile("c", "21 "), new Profile("a2", "111"))));
+
+		double[][] expected = {
+				{ 0, 1.5 / 3, 1.5 / 3 },
+				{ (4.0 / 3) / 3, 0, 2.0 / 3 },
+				{ (4.0 / 3) / 3, 2.0 / 3, 0 }
+		};
+		for (int i = 0; i < 3; i++)
+			for (int j = 0; j < 3; j++)
+				assertEquals(matrix.distance(i, j), expected[i][j], DELTA, i + "," + j);
+	}
+
+	@Test
 	public void process_NoMissingCalls_SameAsAsymmetric() {
 		Dataset complete = dataset("1111", "1211", "2212", "1112");
 
@@ -60,8 +76,8 @@ public class WgMLSTTest {
 
 	@Test
 	public void process_CoreLocusMissing_PenaltyByPrevalence() {
-		// Locus 1 is called in 3 of 4 profiles: p = 3 · 2 / (4 · 3) = 0.5, over 2 loci called in the reference
-		Matrix matrix = new WgMLST().process(dataset("11", "11", "11", " 1"));
+		// Locus 1 is called in 3 of 4 distinct profiles: p = 3 · 2 / (4 · 3) = 0.5, over 2 loci called in the reference
+		Matrix matrix = new WgMLST().process(dataset("11", "12", "21", " 1"));
 
 		assertEquals(matrix.distance(3, 0), 0.5 / 2, DELTA);
 		assertEquals(matrix.distance(0, 3), 0, DELTA);

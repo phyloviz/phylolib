@@ -9,7 +9,9 @@ public enum Format {
     NATURAL("^\\d+$"),
     DISTANCE("^(\\d*(\\.\\d+(E-\\d+)?)?)$"),
     PROPORTION("^(0?\\.\\d+|0|1|1\\.0+|0\\.0+)$"),
-    FLAG("^(?:true|false)?$");
+    FLAG("^(?:true|false)?$"),
+    NAME("^[A-Za-z]+$"),
+    NATURAL_OR_AUTO("^(?:\\d+|auto)$");
 
     private final String regex;
 
