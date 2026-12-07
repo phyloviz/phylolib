@@ -6,6 +6,10 @@ import pt.ist.phylolib.data.matrix.Matrix;
 
 /**
  * Responsible for calculating a {@link Matrix distance matrix} from a {@link Dataset phylogenetic dataset} using the Hamming distance calculation.
+ * <p>
+ * Missing data: a locus with a missing call in either profile counts as a difference, including when both are missing.
+ * This is model §9 {@code missing_as_difference} (Algorithm 8) of the missing-data models document
+ * ({@code missing_data_models_formulas.docx}).
  */
 public final class Hamming extends Distance {
 
@@ -18,6 +22,7 @@ public final class Hamming extends Distance {
 	protected double distance(Profile i, Profile j) {
 		double differences = 0;
 		for (int l = 0; l < i.size(); l++)
+			// §9, Algorithm 8, line 6: a missing call in either profile is a difference
 			if (i.locus(l) == null || j.locus(l) == null || !i.locus(l).equals(j.locus(l)))
 				differences++;
 		return differences;

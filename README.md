@@ -57,6 +57,15 @@ in the matrix format. When estimated complete dense storage exceeds the automati
 requires `--force-dense`, because the only current complete-pairwise storage is heap-backed dense storage.
 `--force-dense` changes storage only; it never changes an algorithm's distance scope.
 
+### Allelic profiles and missing calls
+
+In `ml` datasets each line is a profile id followed by one allele call per locus, separated by tabs; a first line
+without any allele is a header and is skipped. Alleles are non-negative integers, also written as `INF-12` or `*12`
+(leading zeros are ignored). The allele `0` and the codes `-`, `?`, `N`, `NA`, `LNF`, `PLNF`, `ASM`, `ALM`, `NIPH`,
+`NIPHEM`, `PLOT3`, `PLOT5`, `LOTSC` and `PAMA` (in any case), as well as an empty field, are missing calls. Any other
+value is treated as a missing call at that locus and reported as unrecognised. A profile without any called locus is
+ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
+
 You can also run multiple commands by concatenating them with a ":" character like this:
 
 ```

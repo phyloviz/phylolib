@@ -7,6 +7,7 @@ import pt.ist.phylolib.cli.Options;
 import java.util.stream.Stream;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNull;
 
 public class MLTest {
@@ -17,7 +18,8 @@ public class MLTest {
 				{ Stream.empty() },
 				{ Stream.of(" ") },
 				{ Stream.of("ST\taroe\taroi", "1\t1\t1") },
-				{ Stream.of("ST\taroe\taroi", "1\t1\t1", "2\tb\t2") }
+				{ Stream.of("ST\taroe\taroi", "1\t1\t1", "2\t2") },
+				{ Stream.of("ST\taroe\taroi", "1\t1\t1", "2\tLNF\t0") }
 		};
 	}
 
@@ -34,7 +36,7 @@ public class MLTest {
 				{ "ST\taroe\taroi\tarou", "1\t1", "1\t1\t2\t1\t1", "2\t \t2\t1\t1" },
 				{ "ST\taroe\taroi\tarou", "1\t1\t2\t1\t1", "2\t \t2\t1\t1", "3\t1\t2\t3" },
 				{ "ST\taroe\taroi\tarou", "1\t1\t2\t1\t1", "2\t \t2\t1\t1", "3\t1\t2\t3\t4\t5" },
-				{ "ST\taroe\taroi\tarou", "1\t1\t2\t1\t1", "2\t \t2\t1\t1", "3\tx\t2\t3\t4" },
+				{ "ST\taroe\taroi\tarou", "1\t1\t2\t1\t1", "2\t \t2\t1\t1", "3\t-\tLNF\t0\tN" },
 				{ "ST\taroe\taroi\tarou", "1\t1\t2\t1\t1", "2\t \t2\t1\t1" },
 				};
 	}
@@ -51,6 +53,58 @@ public class MLTest {
 		assertEquals(dataset.profile(1).size(), 4);
 		assertEquals(dataset.profile(1).id(), "2");
 		assertNull(dataset.profile(1).locus(0));
+	}
+
+	@Test
+	public void parse_MissingCodes_Missing() {
+		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb\tc\td\te\tf\tg",
+				"1\t1\t0\tLNF\tASM\tNIPH\tPLOT3\t?",
+				"2\t1\t-\tN\tlnf\tNIPHEM\tPLOT5\tNA"), new Options());
+
+		assertEquals(dataset.size(), 2);
+		assertEquals(dataset.profile(0).missing(), 6);
+		assertEquals(dataset.profile(1).missing(), 6);
+		assertEquals(dataset.profile(0).locus(0), dataset.profile(1).locus(0));
+	}
+
+	@Test
+	public void parse_AlleleNotations_SameAllele() {
+		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb", "1\t7\t12", "2\tINF-7\t*12", "3\t007\t13"),
+				new Options());
+
+		assertEquals(dataset.size(), 3);
+		assertEquals(dataset.profile(1).locus(0), dataset.profile(0).locus(0));
+		assertEquals(dataset.profile(2).locus(0), dataset.profile(0).locus(0));
+		assertEquals(dataset.profile(1).locus(1), dataset.profile(0).locus(1));
+		assertNotEquals(dataset.profile(2).locus(1), dataset.profile(0).locus(1));
+	}
+
+	@Test
+	public void parse_LargeAlleleLabels_Distinct() {
+		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb", "1\t4294967295\t1", "2\t4294967296\t1",
+				"3\t4294967295\t1"), new Options());
+
+		assertEquals(dataset.size(), 3);
+		assertNotEquals(dataset.profile(1).locus(0), dataset.profile(0).locus(0));
+		assertEquals(dataset.profile(2).locus(0), dataset.profile(0).locus(0));
+	}
+
+	@Test
+	public void parse_UnrecognisedValue_MissingAndProfileKept() {
+		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb\tc", "1\t1\t2\t3", "2\tx\t2\t3"), new Options());
+
+		assertEquals(dataset.size(), 2);
+		assertNull(dataset.profile(1).locus(0));
+		assertEquals(dataset.profile(1).locus(1), dataset.profile(0).locus(1));
+	}
+
+	@Test
+	public void parse_NoCalledLoci_ProfileIgnored() {
+		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb", "1\t1\t2", "2\t-\t0", "3\t1\t3"),
+				new Options());
+
+		assertEquals(dataset.size(), 2);
+		assertEquals(dataset.profile(1).id(), "3");
 	}
 
 }

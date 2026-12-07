@@ -6,6 +6,11 @@ import pt.ist.phylolib.data.matrix.Matrix;
 
 /**
  * Responsible for calculating a {@link Matrix distance matrix} from a {@link Dataset phylogenetic dataset} using the GrapeTree distance calculation.
+ * <p>
+ * Missing data: only loci called in the reference profile {@code j} are compared, so the matrix is asymmetric. This
+ * is model §6 {@code asymmetric} (Algorithm 5) of the missing-data models document
+ * ({@code missing_data_models_formulas.docx}), the distance of MSTree V2. It returns {@code diff / obs}, a proportion;
+ * GrapeTree returns {@code L · diff / obs}, which differs by the constant factor L (§6).
  */
 public final class GrapeTree extends Distance {
 
@@ -19,12 +24,14 @@ public final class GrapeTree extends Distance {
 		double differences = 0;
 		double nonmissing = 0;
 		for (int l = 0; l < i.size(); l++) {
+			// §6, Algorithm 5, line 6: mask on the reference j only
 			if (j.locus(l) != null) {
 				nonmissing++;
 				if (!j.locus(l).equals(i.locus(l)))
 					differences++;
 			}
 		}
+		// §6, Algorithm 5, line 9, on the PhyloLib scale diff / obs
 		return differences / nonmissing;
 	}
 

@@ -15,6 +15,8 @@ import java.util.stream.Stream;
 public abstract class DatasetParser implements IReader<Dataset> {
 
 	private static final String INVALID = "Ignored invalid profile '%s'";
+	private static final String NO_CALLS = "Ignored profile '%s' with no called loci";
+	private static final String SUMMARY = "Read %d profiles with %d loci; %d of %d calls are missing (%.1f%%)";
 
 	@Override
 	public Dataset parse(Stream<String> data, Options options) {
@@ -23,12 +25,27 @@ public abstract class DatasetParser implements IReader<Dataset> {
 		init(iterator);
 		while (iterator.hasNext()) {
 			Profile profile = parse(iterator);
-			if (profile.size() > 1 && (profiles.isEmpty() || profile.size() == profiles.getFirst().size()))
-				profiles.add(profile);
-			else
+			if (profile == null)
+				continue;
+			if (profile.size() <= 1 || (!profiles.isEmpty() && profile.size() != profiles.getFirst().size()))
 				Log.warning(INVALID, profile.id());
+			else if (profile.missing() == profile.size())
+				Log.warning(NO_CALLS, profile.id());
+			else
+				profiles.add(profile);
 		}
-		return profiles.size() > 1 ? new Dataset(profiles) : null;
+		finish();
+		if (profiles.size() <= 1)
+			return null;
+		summarize(profiles);
+		return new Dataset(profiles);
+	}
+
+	private static void summarize(List<Profile> profiles) {
+		int loci = profiles.getFirst().size();
+		long calls = (long) profiles.size() * loci;
+		long missing = profiles.stream().mapToLong(Profile::missing).sum();
+		Log.info(SUMMARY, profiles.size(), loci, missing, calls, 100.0 * missing / calls);
 	}
 
 	/**
@@ -41,11 +58,19 @@ public abstract class DatasetParser implements IReader<Dataset> {
 	protected void init(Iterator<String> iterator) { }
 
 	/**
+	 * Finalizes the state of the processor once every profile has been parsed, for example to report what was read.
+	 * <p>
+	 * By default, does nothing.
+	 */
+	protected void finish() { }
+
+	/**
 	 * Parses one profile from the given Strings.
 	 *
 	 * @param iterator the iterator containing the lines of the dataset
 	 *
-	 * @return a new profile resultant from parsing lines of the dataset
+	 * @return a new profile resultant from parsing lines of the dataset, or {@code null} if the lines parsed hold no
+	 * profile, such as a header
 	 */
 	protected abstract Profile parse(Iterator<String> iterator);
 
