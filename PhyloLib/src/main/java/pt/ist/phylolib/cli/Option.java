@@ -12,7 +12,8 @@ public enum Option {
     MATRIX('m', Format.FILE),
     TREE('t', Format.FILE),
     LVS('l', Format.NATURAL, "3"),
-    FORCE_DENSE('f', Format.FLAG, "false");
+    FORCE_DENSE('f', Format.FLAG, "false"),
+    THRESHOLD('\0', Format.PROPORTION, "0.95");
 
     private final String alias;
     private final Format format;

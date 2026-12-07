@@ -2,6 +2,7 @@ PhyloLib.
 
 Usage:
     phylolib help
+    phylolib filter (loci|isolates) [options]
     phylolib distance (hamming|asymmetric|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
@@ -14,3 +15,4 @@ Options:
     -t=<file>      --tree=<file>      Input phylogenetic tree file as <format>:<location> with format being (newick|nexus)
     -l=<number>    --lvs=<number>     Limit of locus variants to consider using goeBURST algorithm [default: 3]
     -f             --force-dense      Use heap-backed dense storage despite the automatic memory budget.
+                   --threshold=<p>    Minimum proportion, from 0 to 1, of profiles calling a locus (filter loci) or of loci called in a profile (filter isolates) [default: 0.95]

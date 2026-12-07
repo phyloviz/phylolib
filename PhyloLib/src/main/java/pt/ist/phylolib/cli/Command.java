@@ -3,6 +3,7 @@ package pt.ist.phylolib.cli;
 import pt.ist.phylolib.command.algorithm.Algorithm;
 import pt.ist.phylolib.command.correction.Correction;
 import pt.ist.phylolib.command.distance.Distance;
+import pt.ist.phylolib.command.filter.Filter;
 import pt.ist.phylolib.command.optimization.Optimization;
 import pt.ist.phylolib.reflection.Types;
 
@@ -15,6 +16,7 @@ import java.util.Map;
  */
 public enum Command {
 
+	FILTER(true, Filter.class),
 	DISTANCE(false, Distance.class),
 	CORRECTION(false, Correction.class),
 	ALGORITHM(false, Algorithm.class),

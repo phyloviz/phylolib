@@ -8,6 +8,7 @@ public enum Format {
     FILE("^\\w+:.+$"),
     NATURAL("^\\d+$"),
     DISTANCE("^(\\d*(\\.\\d+(E-\\d+)?)?)$"),
+    PROPORTION("^(0?\\.\\d+|0|1|1\\.0+|0\\.0+)$"),
     FLAG("^(?:true|false)?$");
 
     private final String regex;

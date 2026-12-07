@@ -87,6 +87,16 @@ public final class Context {
 	}
 
 	/**
+	 * Stores the given dataset in the context, for example the result of a filter, so that later commands use it.
+	 *
+	 * @param options the command-line options of the command that produced the dataset
+	 * @param value   the dataset to store
+	 */
+	public void setDataset(Options options, Dataset value) {
+		dataset = value;
+	}
+
+	/**
 	 * Writes the given matrix using the provided options and updates the context.
 	 *
 	 * @param options the command-line options used to find the output location

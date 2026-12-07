@@ -33,6 +33,7 @@ name, respective type and options. The usage of this command line application ca
 ```
 Usage:
     phylolib help
+    phylolib filter (loci|isolates) [options]
     phylolib distance (hamming|asymmetric|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
@@ -45,6 +46,7 @@ Options:
     -t=<file>      --tree=<file>      Input phylogenetic tree file as <format>:<location> with format being (newick|nexus)
     -l=<number>    --lvs=<number>     Limit of locus variants to consider using goeBURST algorithm [default: 3]
     -f             --force-dense      Explicitly force heap-backed dense storage, overriding the automatic memory budget.
+                   --threshold=<p>    Minimum proportion, from 0 to 1, of profiles calling a locus (filter loci) or of loci called in a profile (filter isolates) [default: 0.95]
 ```
 
 `algorithm goeburst` remains the threshold-limited goeBURST implementation and uses `--lvs` (default: 3). When
@@ -70,6 +72,19 @@ ignored. After reading, PhyloLib reports how many profiles and loci were read an
 so a missing call never adds to the distance. `distance asymmetric` compares only the loci called in the second
 profile of each pair, giving an asymmetric matrix of proportions: it is the asymmetric distance of GrapeTree's MSTree V2,
 divided by the number of loci. Its former name, `grapetree`, still works but is deprecated and logs a warning.
+
+### Filtering loci and isolates
+
+`filter loci` keeps only the loci called in at least a proportion `--threshold` of the profiles, and `filter isolates`
+keeps only the profiles with calls at no less than that proportion of the loci (default 0.95 for both). Filters run
+before any distance, in the order given, and take the dataset, so pass `--dataset` to the first filter:
+
+```
+phylolib filter isolates --threshold=0.9 --dataset=ml:dataset.txt : filter loci --threshold=0.95 : distance hamming : algorithm goeburst --out=newick:tree.txt
+```
+
+`filter loci` followed by `distance hamming` is the usual cgMLST rule: a locus threshold, then pairwise deletion of the
+missing calls that remain. With `--threshold=1` only loci called in every profile are kept (complete deletion).
 
 You can also run multiple commands by concatenating them with a ":" character like this:
 
