@@ -1,5 +1,6 @@
 package pt.ist.phylolib.cli;
 
+import pt.ist.phylolib.data.clustering.ClusteringWriter;
 import pt.ist.phylolib.data.dataset.DatasetParser;
 import pt.ist.phylolib.data.matrix.MatrixParser;
 import pt.ist.phylolib.data.tree.TreeParser;
@@ -15,7 +16,8 @@ public enum Data {
 
 	DATASET(Option.DATASET, DatasetParser.class),
 	MATRIX(Option.MATRIX, MatrixParser.class),
-	TREE(Option.TREE, TreeParser.class);
+	TREE(Option.TREE, TreeParser.class),
+	CLUSTERING(null, ClusteringWriter.class);
 
 	private final Option option;
 	private final Class<?> processor;

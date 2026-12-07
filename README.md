@@ -26,28 +26,115 @@ The Javadoc documentation of the library can be found [here](https://phyloviz.gi
 
 ## Usage
 
-To execute a command of this command line application you should type the name of the library followed by the command
-name, respective type and options. The usage of this command line application can be retrieved by running the command
-```phylolib help``` and looks like the following:
+A PhyloLib run is one or more commands joined by `:`. Each command is written as its name, its type and its options:
+
+```
+phylolib <command> <type> [options] : <command> <type> [options] : ...
+```
+
+Running `phylolib help` prints the commands and options:
 
 ```
 Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
+    phylolib cluster (bounds) [options]
     phylolib distance (hamming|asymmetric|missingasdifference|asallele|pairdelete|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
 
 Options:
-    -o=<file>      --out=<file>       Output file as <format>:<location> with format being (asymmetric|symmetric|newick|nexus)
-    -d=<file>      --dataset=<file>   Input dataset file as <format>:<location> with format being (fasta|ml|snp)
-    -m=<file>      --matrix=<file>    Input distance matrix file as <format>:<location> with format being (asymmetric|symmetric)
-    -t=<file>      --tree=<file>      Input phylogenetic tree file as <format>:<location> with format being (newick|nexus)
-    -l=<number>    --lvs=<number>     Limit of locus variants to consider using goeBURST algorithm [default: 3]
-    -f             --force-dense      Explicitly force heap-backed dense storage, overriding the automatic memory budget.
-                   --threshold=<p>    Minimum proportion, from 0 to 1, of profiles calling a locus (filter loci) or of loci called in a profile (filter isolates) [default: 0.95]
+    -o=<file>      --out=<file>       Where to write the result of the command it is given to, as <format>:<location>, with format (asymmetric|symmetric) for a matrix, (newick|nexus) for a tree or (tsv) for clusters
+    -d=<file>      --dataset=<file>   Profiles to analyse, as <format>:<location> with format (fasta|ml|snp); give it to the first command that uses profiles
+    -m=<file>      --matrix=<file>    Distance matrix to use instead of computing one, as <format>:<location> with format (asymmetric|symmetric)
+    -t=<file>      --tree=<file>      Tree to optimize instead of inferring one, as <format>:<location> with format (newick|nexus)
+    -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this, and breaks ties by counting variants up to this level [default: 3]
+    -f             --force-dense      goeburst, goeburstfullmst: keeps every distance in memory even when it exceeds the automatic 320 MiB budget
+                   --threshold=<p>    filter loci: smallest proportion, from 0 to 1, of profiles that must call a locus to keep it; filter isolates: smallest proportion of loci a profile must call to keep it [default: 0.95]
+                   --cutoff=<number>  cluster bounds: largest number of differing loci between two profiles of the same cluster (required)
 ```
+
+### Commands
+
+Whatever the order in which they are written, commands run in the order of the workflow below. Commands of the same
+kind that can be repeated, such as `filter` and `optimization`, run in the order given.
+
+| Command | What it does | Takes | Gives |
+|---|---|---|---|
+| `filter` | removes loci or profiles with too many missing calls | profiles | profiles |
+| `cluster` | groups profiles at a cutoff, telling which memberships hold whatever the missing calls are | profiles | clusters (`tsv`) |
+| `distance` | computes the distance between every pair of profiles | profiles | matrix |
+| `correction` | corrects distances for multiple substitutions at a site (sequence data) | matrix | matrix |
+| `algorithm` | infers a tree or minimum spanning tree from the distances | matrix | tree |
+| `optimization` | improves a tree by local rearrangements | tree | tree |
+
+Input comes from the option of the first command that needs it (`--dataset`, `--matrix` or `--tree`), and each later
+command uses the result of the one before. A command writes its result only if it is given `--out`.
+
+### Options
+
+| Option | Used by | Purpose | Default |
+|---|---|---|---|
+| `-d`, `--dataset=<format>:<file>` | the first command that uses profiles | the profiles to analyse; `ml` for allelic profiles (MLST, cgMLST), `fasta` or `snp` for sequences | — |
+| `-m`, `--matrix=<format>:<file>` | `correction`, `algorithm` | a distance matrix to use instead of computing one; `symmetric` or `asymmetric` | — |
+| `-t`, `--tree=<format>:<file>` | `optimization` | a tree to optimize instead of inferring one; `newick` or `nexus` | — |
+| `-o`, `--out=<format>:<file>` | any command | where to write that command's result: `symmetric` or `asymmetric` for a matrix, `newick` or `nexus` for a tree, `tsv` for clusters | not written |
+| `--threshold=<p>` | `filter loci`, `filter isolates` | `filter loci` keeps a locus if at least this proportion of profiles call it; `filter isolates` keeps a profile if it calls at least this proportion of loci | 0.95 |
+| `--cutoff=<n>` | `cluster bounds` | the largest number of differing loci between two profiles of the same cluster, such as an outbreak cut-off | required |
+| `-l`, `--lvs=<n>` | `goeburst` | links only profiles differing at no more than this many loci, and breaks ties by counting single, double, … locus variants up to this level | 3 |
+| `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
+
+### Examples
+
+**Clonal complexes from cgMLST profiles.** Keep the loci called in at least 95% of the isolates, ignore the remaining
+missing calls pair by pair, and link profiles that differ at up to 7 loci with goeBURST:
+
+```
+phylolib filter loci --threshold=0.95 --dataset=ml:profiles.tsv : distance hamming : algorithm goeburst --lvs=7 --out=newick:goeburst.nwk
+```
+
+**Also drop poorly assembled isolates.** Remove isolates calling fewer than 90% of the loci first, then filter the loci:
+
+```
+phylolib filter isolates --threshold=0.9 --dataset=ml:profiles.tsv : filter loci --threshold=0.95 : distance hamming : algorithm goeburst --out=newick:goeburst.nwk
+```
+
+**A minimum spanning tree as GrapeTree's MSTree V2 builds it.** Use the asymmetric distance, the directed Edmonds tree
+and local branch recrafting:
+
+```
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds : optimization lbr --out=newick:mstreev2.nwk
+```
+
+**Which outbreak clusters hold whatever the missing calls are.** Group isolates within 10 allelic differences and
+write, for each isolate, its certain cluster, its possible cluster and how many of its pairs are undetermined:
+
+```
+phylolib filter loci --threshold=0.95 --dataset=ml:profiles.tsv : cluster bounds --cutoff=10 --out=tsv:clusters.tsv
+```
+
+**Compare missing-data models.** Write the matrix of each model and compare them, for example in a spreadsheet:
+
+```
+phylolib distance hamming --dataset=ml:profiles.tsv --out=symmetric:hamming.txt
+phylolib distance missingasdifference --dataset=ml:profiles.tsv --out=symmetric:missingasdifference.txt
+phylolib distance pairdelete --dataset=ml:profiles.tsv --out=symmetric:pairdelete.txt
+```
+
+**A tree from aligned sequences.** Compute Kimura two-parameter distances and join neighbours:
+
+```
+phylolib distance kimura --dataset=fasta:alignment.fasta : algorithm saitounei --out=newick:nj.nwk
+```
+
+**A tree from an existing matrix.** Skip the distance step and read the matrix instead:
+
+```
+phylolib algorithm upgma --matrix=symmetric:distances.txt --out=newick:upgma.nwk
+```
+
+### goeBURST and memory
 
 `algorithm goeburst` remains the threshold-limited goeBURST implementation and uses `--lvs` (default: 3). When
 estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it may use threshold-filtered
@@ -93,6 +180,26 @@ phylolib filter isolates --threshold=0.9 --dataset=ml:dataset.txt : filter loci 
 `filter loci` followed by `distance hamming` is the usual cgMLST rule: a locus threshold, then pairwise deletion of the
 missing calls that remain. With `--threshold=1` only loci called in every profile are kept (complete deletion).
 
+### Distance bounds and certain clusters
+
+With missing calls, the true number of differing loci between two profiles is unknown but bounded: at least the
+differences at loci called in both (`hamming`), at most that plus every locus missing in either (`missingasdifference`).
+`cluster bounds --cutoff=t` uses both bounds at once. Two profiles are certainly linked if even the upper bound is at
+most t, and possibly linked if the lower bound is. Grouping linked profiles gives the certain clusters, which hold
+whatever the missing calls are, and the possible clusters, which no value of the missing calls can join; the true
+clusters lie between them. The `tsv` output has one line per profile:
+
+```
+id      certain  possible  undetermined
+ST1     1        1         2
+ST3     2        1         3
+```
+
+`certain` and `possible` number the clusters; `undetermined` counts the pairs of that profile that are within t or
+not depending on the missing calls. When `certain` and `possible` agree for a profile, its cluster does not depend on
+missing data. With t equal to a goeBURST level, the clusters are the clonal complexes at that level. Filtering loci
+first narrows the bounds.
+
 ### Warnings about combinations
 
 Each distance records the scale of its values (whole-number counts, proportions, rescaled rates or substitutions per
@@ -102,19 +209,6 @@ asymmetric matrix or on distances that are not whole numbers, `jukescantor` warn
 on allelic data, and the UPGMA and neighbour-joining families warn on allelic data, whose distances meet neither a
 molecular clock nor additivity. A matrix read with `--matrix` has no recorded scale or origin, so only its symmetry is
 checked.
-
-You can also run multiple commands by concatenating them with a ":" character like this:
-
-```
-phylolib algorithm upgma --out=newick:tree.txt : distance hamming --dataset=ml:dataset.txt
-```
-
-The order in which the commands are executed is dictated by the phylogenetic analysis workflow, making the order in
-which the commands are provided indifferent. Except for commands of the same type, that is, that can be executed
-multiple times, as is the case of the optimization command, in which case the order of execution between them will be
-dictated by the order in which they are provided.
-For example, in the execution above, the order in which the commands would be executed would be distance and then
-algorithm and not algorithm and then distance.
 
 ## Installation
 

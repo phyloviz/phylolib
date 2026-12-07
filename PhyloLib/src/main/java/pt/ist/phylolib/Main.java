@@ -22,6 +22,7 @@ public class Main {
 			if (arguments != null) {
 				Context context = new Context();
 				ICommand.run(arguments, context, Command.FILTER, context::getDataset, context::setDataset);
+				ICommand.run(arguments, context, Command.CLUSTER, context::getDataset, context::setClustering);
 				ICommand.run(arguments, context, Command.DISTANCE, context::getDataset, context::setMatrix);
 				ICommand.run(arguments, context, Command.CORRECTION, context::getMatrix, context::setMatrix);
 				ICommand.run(arguments, context, Command.ALGORITHM, context::getMatrix, context::setTree);

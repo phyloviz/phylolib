@@ -13,7 +13,8 @@ public enum Option {
     TREE('t', Format.FILE),
     LVS('l', Format.NATURAL, "3"),
     FORCE_DENSE('f', Format.FLAG, "false"),
-    THRESHOLD('\0', Format.PROPORTION, "0.95");
+    THRESHOLD('\0', Format.PROPORTION, "0.95"),
+    CUTOFF('\0', Format.NATURAL);
 
     private final String alias;
     private final Format format;

@@ -5,6 +5,7 @@ import pt.ist.phylolib.cli.Option;
 import pt.ist.phylolib.cli.Options;
 import pt.ist.phylolib.command.algorithm.Algorithm;
 import pt.ist.phylolib.command.ICommand;
+import pt.ist.phylolib.data.clustering.Clustering;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.matrix.DistanceScope;
 import pt.ist.phylolib.data.matrix.Matrix;
@@ -94,6 +95,16 @@ public final class Context {
 	 */
 	public void setDataset(Options options, Dataset value) {
 		dataset = value;
+	}
+
+	/**
+	 * Writes the given clustering using the provided options.
+	 *
+	 * @param options the command-line options of the command that produced the clustering
+	 * @param value   the clustering to write
+	 */
+	public void setClustering(Options options, Clustering value) {
+		IWriter.write(options, value, Data.CLUSTERING);
 	}
 
 	/**
