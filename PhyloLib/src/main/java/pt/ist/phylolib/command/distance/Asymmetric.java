@@ -3,6 +3,7 @@ package pt.ist.phylolib.command.distance;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.dataset.Profile;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.Scale;
 import pt.ist.phylolib.reflection.Alias;
 
 /**
@@ -21,6 +22,11 @@ public final class Asymmetric extends Distance {
 	@Override
 	protected boolean symmetric() {
 		return false;
+	}
+
+	@Override
+	protected Scale scale() {
+		return Scale.PROPORTION;
 	}
 
 	@Override

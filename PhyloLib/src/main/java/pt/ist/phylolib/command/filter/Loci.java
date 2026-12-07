@@ -40,7 +40,7 @@ public final class Loci extends Filter {
 		long empty = filtered.stream().filter(p -> p.missing() == p.size()).count();
 		if (empty > 0)
 			Log.warning(EMPTY, empty);
-		return new Dataset(filtered);
+		return new Dataset(filtered, dataset.origin());
 	}
 
 	private static long called(Dataset dataset, int locus) {

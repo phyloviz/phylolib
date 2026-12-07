@@ -2,6 +2,7 @@ package pt.ist.phylolib.data.dataset;
 
 import pt.ist.phylolib.cli.Options;
 import pt.ist.phylolib.data.IReader;
+import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.logging.Log;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ public abstract class DatasetParser implements IReader<Dataset> {
 		if (profiles.size() <= 1)
 			return null;
 		summarize(profiles);
-		return new Dataset(profiles);
+		return new Dataset(profiles, origin());
 	}
 
 	private static void summarize(List<Profile> profiles) {
@@ -63,6 +64,17 @@ public abstract class DatasetParser implements IReader<Dataset> {
 	 * By default, does nothing.
 	 */
 	protected void finish() { }
+
+	/**
+	 * Gets the kind of data this format holds, recorded in the datasets it parses.
+	 * <p>
+	 * By default, {@link Origin#UNKNOWN}.
+	 *
+	 * @return the origin of the data in this format
+	 */
+	protected Origin origin() {
+		return Origin.UNKNOWN;
+	}
 
 	/**
 	 * Parses one profile from the given Strings.

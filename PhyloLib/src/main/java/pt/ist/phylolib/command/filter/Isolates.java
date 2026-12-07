@@ -29,7 +29,7 @@ public final class Isolates extends Filter {
 		Log.info(KEPT, kept.size(), dataset.size(), threshold(), loci);
 		if (kept.size() < 2)
 			throw new IllegalStateException(String.format(TOO_FEW, threshold()));
-		return new Dataset(kept);
+		return new Dataset(kept, dataset.origin());
 	}
 
 }

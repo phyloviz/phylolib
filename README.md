@@ -93,6 +93,16 @@ phylolib filter isolates --threshold=0.9 --dataset=ml:dataset.txt : filter loci 
 `filter loci` followed by `distance hamming` is the usual cgMLST rule: a locus threshold, then pairwise deletion of the
 missing calls that remain. With `--threshold=1` only loci called in every profile are kept (complete deletion).
 
+### Warnings about combinations
+
+Each distance records the scale of its values (whole-number counts, proportions, rescaled rates or substitutions per
+site) and whether they come from allelic or sequence data. Before running, corrections and algorithms check what they
+assume and log a warning when the input does not meet it; the run continues. For example, `goeburst` warns on an
+asymmetric matrix or on distances that are not whole numbers, `jukescantor` warns on counts (it needs proportions) and
+on allelic data, and the UPGMA and neighbour-joining families warn on allelic data, whose distances meet neither a
+molecular clock nor additivity. A matrix read with `--matrix` has no recorded scale or origin, so only its symmetry is
+checked.
+
 You can also run multiple commands by concatenating them with a ":" character like this:
 
 ```

@@ -11,6 +11,7 @@ import pt.ist.phylolib.logging.Log;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
@@ -66,6 +67,8 @@ public interface ICommand<T, R> {
 				context.setCurrentCommand(null); // Clear after data is loaded
 
 				component.init(context, options);
+				for (String warning : component.warnings(data))
+					Log.warning("%s", warning);
 				R result = component.process(data);
 				setter.accept(options, result);
 
@@ -101,6 +104,19 @@ public interface ICommand<T, R> {
 	 * @return the output data resultant from processing the input data with this
 	 *         command
 	 */
+	/**
+	 * Checks the input of this command against what the command assumes, before it is processed. The command still
+	 * runs; each problem found is logged as a warning.
+	 * <p>
+	 * By default, there is nothing to check.
+	 *
+	 * @param data the input of this command
+	 * @return the warnings about the input, empty if there are none
+	 */
+	default List<String> warnings(T data) {
+		return List.of();
+	}
+
 	R process(T data);
 
 	/**

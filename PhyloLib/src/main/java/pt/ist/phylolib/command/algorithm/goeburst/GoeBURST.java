@@ -2,14 +2,17 @@ package pt.ist.phylolib.command.algorithm.goeburst;
 
 import pt.ist.phylolib.cli.Option;
 import pt.ist.phylolib.cli.Options;
+import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.command.algorithm.Algorithm;
 import pt.ist.phylolib.data.Context;
 import pt.ist.phylolib.data.matrix.DistanceScope;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.Scale;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 
 import java.util.Arrays;
+import java.util.List;
 
 public class GoeBURST extends Algorithm {
 
@@ -35,6 +38,12 @@ public class GoeBURST extends Algorithm {
         // Preserve direct programmatic use of init while the CLI configures
         // the scope before loading the matrix.
         configureRequiredDistanceScope(options);
+    }
+
+    @Override
+    public List<String> warnings(Matrix matrix) {
+        String name = Expectations.name(this);
+        return Expectations.all(Expectations.symmetric(name, matrix), Expectations.scale(name, matrix, Scale.COUNT));
     }
 
     @Override

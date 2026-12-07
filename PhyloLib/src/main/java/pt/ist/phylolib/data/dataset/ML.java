@@ -1,5 +1,6 @@
 package pt.ist.phylolib.data.dataset;
 
+import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.logging.Log;
 
 import java.util.ArrayList;
@@ -81,6 +82,11 @@ public final class ML extends DatasetParser {
 			labels.put(allele, identifier);
 		}
 		return identifier;
+	}
+
+	@Override
+	protected Origin origin() {
+		return Origin.ALLELIC;
 	}
 
 }

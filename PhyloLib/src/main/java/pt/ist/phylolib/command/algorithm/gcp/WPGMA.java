@@ -13,4 +13,9 @@ public final class WPGMA extends GloballyClosestPairs {
 		return (ik + jk) / 2;
 	}
 
+	@Override
+	protected String assumption() {
+		return "assumes a strict molecular clock (ultrametric distances)";
+	}
+
 }

@@ -3,6 +3,7 @@ package pt.ist.phylolib.command.distance;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.dataset.Profile;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.Scale;
 
 import java.util.Objects;
 
@@ -19,6 +20,11 @@ public final class AsAllele extends Distance {
 	@Override
 	protected boolean symmetric() {
 		return true;
+	}
+
+	@Override
+	protected Scale scale() {
+		return Scale.COUNT;
 	}
 
 	@Override
