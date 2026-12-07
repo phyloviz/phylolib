@@ -43,12 +43,13 @@ Usage:
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
+    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
 
 Options:
     -o=<file>      --out=<file>       Where to write the result of the command it is given to, as <format>:<location>, with format (asymmetric|symmetric) for a matrix, (newick|nexus) for a tree or (tsv) for clusters
     -d=<file>      --dataset=<file>   Profiles to analyse, as <format>:<location> with format (fasta|ml|snp); give it to the first command that uses profiles
     -m=<file>      --matrix=<file>    Distance matrix to use instead of computing one, as <format>:<location> with format (asymmetric|symmetric)
-    -t=<file>      --tree=<file>      Tree to optimize instead of inferring one, as <format>:<location> with format (newick|nexus)
+    -t=<file>      --tree=<file>      Tree to optimize or to give new branch lengths instead of inferring one, as <format>:<location> with format (newick|nexus)
     -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this, and breaks ties by counting variants up to this level [default: 3]
     -f             --force-dense      goeburst, goeburstfullmst: keeps every distance in memory even when it exceeds the automatic 320 MiB budget
                    --threshold=<p>    filter loci: smallest proportion, from 0 to 1, of profiles that must call a locus to keep it; filter isolates: smallest proportion of loci a profile must call to keep it [default: 0.95]
@@ -68,6 +69,7 @@ kind that can be repeated, such as `filter` and `optimization`, run in the order
 | `correction` | corrects distances for multiple substitutions at a site (sequence data) | matrix | matrix |
 | `algorithm` | infers a tree or minimum spanning tree from the distances | matrix | tree |
 | `optimization` | improves a tree by local rearrangements | tree | tree |
+| `lengths` | keeps the edges of a tree and sets each branch length to the distance between the two profiles it joins | tree and profiles | tree |
 
 Input comes from the option of the first command that needs it (`--dataset`, `--matrix` or `--tree`), and each later
 command uses the result of the one before. A command writes its result only if it is given `--out`.
@@ -78,7 +80,7 @@ command uses the result of the one before. A command writes its result only if i
 |---|---|---|---|
 | `-d`, `--dataset=<format>:<file>` | the first command that uses profiles | the profiles to analyse; `ml` for allelic profiles (MLST, cgMLST), `fasta` or `snp` for sequences | — |
 | `-m`, `--matrix=<format>:<file>` | `correction`, `algorithm` | a distance matrix to use instead of computing one; `symmetric` or `asymmetric` | — |
-| `-t`, `--tree=<format>:<file>` | `optimization` | a tree to optimize instead of inferring one; `newick` or `nexus` | — |
+| `-t`, `--tree=<format>:<file>` | `optimization`, `lengths` | a tree to optimize or to give new branch lengths instead of inferring one; `newick` or `nexus` | — |
 | `-o`, `--out=<format>:<file>` | any command | where to write that command's result: `symmetric` or `asymmetric` for a matrix, `newick` or `nexus` for a tree, `tsv` for clusters | not written |
 | `--threshold=<p>` | `filter loci`, `filter isolates` | `filter loci` keeps a locus if at least this proportion of profiles call it; `filter isolates` keeps a profile if it calls at least this proportion of loci | 0.95 |
 | `--cutoff=<n>` | `cluster bounds` | the largest number of differing loci between two profiles of the same cluster, such as an outbreak cut-off | required |
@@ -112,6 +114,13 @@ wgMLST variant of the asymmetric distance, which charges a missing locus by how 
 
 ```
 phylolib distance wgmlst --dataset=ml:wgmlst_profiles.tsv : algorithm edmonds : optimization lbr --out=newick:mstreev2_wgmlst.nwk
+```
+
+**Branch lengths in allelic differences.** Choose the edges with the asymmetric distance but label each branch with
+the number of loci, called in both profiles, at which the two profiles differ, as GrapeTree does:
+
+```
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds : lengths hamming --out=newick:mst.nwk
 ```
 
 **Which outbreak clusters hold whatever the missing calls are.** Group isolates within 10 allelic differences and
@@ -192,6 +201,21 @@ phylolib filter isolates --threshold=0.9 --dataset=ml:dataset.txt : filter loci 
 
 `filter loci` followed by `distance hamming` is the usual cgMLST rule: a locus threshold, then pairwise deletion of the
 missing calls that remain. With `--threshold=1` only loci called in every profile are kept (complete deletion).
+
+### Branch lengths
+
+`lengths <distance>` keeps the edges of a tree and replaces each branch length by the distance between the two
+profiles the branch joins, computed with any of the distances above. It runs after `algorithm` and `optimization`,
+and needs the profiles, either from earlier in the run or from `--dataset`. It is useful when the distance that
+chooses the edges is not the one that should be read on the branches: GrapeTree's MSTree V2 chooses the edges with
+the asymmetric distance and then writes each branch as a `hamming` count. Every node of the tree must be a profile, as
+in a minimum spanning tree; a tree with unnamed internal nodes, such as a neighbour-joining tree, stops with an error.
+With an asymmetric distance each branch gets the distance from its parent to its child, and a warning is logged. To
+relabel a tree read from a file:
+
+```
+phylolib lengths hamming --tree=newick:mst.nwk --dataset=ml:profiles.tsv --out=newick:mst_hamming.nwk
+```
 
 ### Distance bounds and certain clusters
 

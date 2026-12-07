@@ -48,8 +48,9 @@ public interface ICommand<T, R> {
 			BiConsumer<Options, R> setter) throws MissingInputException {
 		for (Parameters parameters : arguments.getOrDefault(command, new ArrayList<>()))
 			try {
-				ICommand<T, R> component = (ICommand<T, R>) parameters.type().newInstance();
-				String type = component.getClass().getSimpleName().toLowerCase();
+				Object instance = parameters.type().newInstance();
+				ICommand<T, R> component = (ICommand<T, R>) command.adapt(instance);
+				String type = instance.getClass().getSimpleName().toLowerCase();
 				Log.info(COMMAND, STARTED, command, type);
 
 				long startTime = System.nanoTime();

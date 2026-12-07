@@ -5,12 +5,15 @@ import pt.ist.phylolib.command.cluster.Cluster;
 import pt.ist.phylolib.command.correction.Correction;
 import pt.ist.phylolib.command.distance.Distance;
 import pt.ist.phylolib.command.filter.Filter;
+import pt.ist.phylolib.command.ICommand;
+import pt.ist.phylolib.command.lengths.Lengths;
 import pt.ist.phylolib.command.optimization.Optimization;
 import pt.ist.phylolib.reflection.Types;
 
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Enumerates the available commands with their respective repeatability and class.
@@ -22,10 +25,12 @@ public enum Command {
 	DISTANCE(false, Distance.class),
 	CORRECTION(false, Correction.class),
 	ALGORITHM(false, Algorithm.class),
-	OPTIMIZATION(true, Optimization.class);
+	OPTIMIZATION(true, Optimization.class),
+	LENGTHS(false, Distance.class, type -> new Lengths((Distance) type));
 
 	private final boolean repeatable;
 	private final Class<?> command;
+	private final Function<Object, ICommand<?, ?>> adapter;
 	private Map<String, Constructor<?>> types;
 
 	/**
@@ -35,8 +40,21 @@ public enum Command {
 	 * @param command    the class corresponding to this command
 	 */
 	Command(boolean repeatable, Class<?> command) {
+		this(repeatable, command, type -> (ICommand<?, ?>) type);
+	}
+
+	/**
+	 * Creates a command whose types are those of the given class, each adapted into the command that runs, for a
+	 * command that reuses the types of another, such as {@code lengths}, whose types are the distances.
+	 *
+	 * @param repeatable the indication of whether this command can be repeated or not
+	 * @param command    the class whose subclasses are the types of this command
+	 * @param adapter    the function that turns an instance of a type into the command that runs
+	 */
+	Command(boolean repeatable, Class<?> command, Function<Object, ICommand<?, ?>> adapter) {
 		this.repeatable = repeatable;
 		this.command = command;
+		this.adapter = adapter;
 	}
 
 	/**
@@ -62,6 +80,17 @@ public enum Command {
 	 */
 	public boolean isRepeatable() {
 		return repeatable;
+	}
+
+	/**
+	 * Turns an instance of one of the types of this command into the command that runs.
+	 *
+	 * @param type an instance of one of the types of this command
+	 *
+	 * @return the command that runs
+	 */
+	public ICommand<?, ?> adapt(Object type) {
+		return adapter.apply(type);
 	}
 
 	/**
