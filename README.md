@@ -34,7 +34,7 @@ name, respective type and options. The usage of this command line application ca
 Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
-    phylolib distance (hamming|asymmetric|kimura) [options]
+    phylolib distance (hamming|asymmetric|missingasdifference|asallele|pairdelete|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
@@ -72,6 +72,13 @@ ignored. After reading, PhyloLib reports how many profiles and loci were read an
 so a missing call never adds to the distance. `distance asymmetric` compares only the loci called in the second
 profile of each pair, giving an asymmetric matrix of proportions: it is the asymmetric distance of GrapeTree's MSTree V2,
 divided by the number of loci. Its former name, `grapetree`, still works but is deprecated and logs a warning.
+
+Three more distances treat missing calls in other ways, for comparison: `distance missingasdifference` counts a
+locus with a missing call in either profile as a difference (the largest distance any values of the missing calls
+could give); `distance asallele` treats a missing call as one more allele, so two missing calls match (GrapeTree's
+`-y 2`); and `distance pairdelete` takes the rate of differences over the loci called in both profiles and multiplies
+it by the number of loci, with a pseudocount of 0.01 (GrapeTree's default `-y 0`). `hamming`, `missingasdifference`
+and `asallele` give whole numbers; `pairdelete` does not.
 
 ### Filtering loci and isolates
 

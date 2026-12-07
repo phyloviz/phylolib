@@ -11,6 +11,7 @@ import java.util.Map;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 public class TypesTest {
 
@@ -20,6 +21,8 @@ public class TypesTest {
 
 		assertEquals(types.get("asymmetric").getDeclaringClass(), Asymmetric.class);
 		assertFalse(types.containsKey("grapetreedistance"));
+		for (String name : new String[] { "hamming", "missingasdifference", "asallele", "pairdelete", "kimura" })
+			assertTrue(types.containsKey(name), name);
 	}
 
 	@Test

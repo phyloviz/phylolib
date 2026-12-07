@@ -3,7 +3,7 @@ PhyloLib.
 Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
-    phylolib distance (hamming|asymmetric|kimura) [options]
+    phylolib distance (hamming|asymmetric|missingasdifference|asallele|pairdelete|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
