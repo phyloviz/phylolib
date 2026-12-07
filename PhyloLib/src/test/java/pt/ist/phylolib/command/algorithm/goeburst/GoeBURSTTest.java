@@ -92,10 +92,11 @@ public class GoeBURSTTest {
 
 	@Test
 	public void process_AcceptsSufficientBoundedCoverage() {
+		// the variants are counted up to triple-locus ones, so even at level 1 the matrix must keep distances up to 3
 		Matrix matrix = new ThresholdSparseMatrix(true, new String[] { "0", "1", "2" },
-				new int[][] { {}, { 0 }, {} }, new double[][] { {}, { 1.0 }, {} }, 1);
+				new int[][] { {}, { 0 }, {} }, new double[][] { {}, { 1.0 }, {} }, 3);
 
-		assertEquals(matrix.distanceScope(), new DistanceScope.Bounded(1));
+		assertEquals(matrix.distanceScope(), new DistanceScope.Bounded(3));
 		assertEquals(process(1, matrix).edges().count(), 1);
 	}
 

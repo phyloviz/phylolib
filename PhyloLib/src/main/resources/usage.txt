@@ -15,7 +15,7 @@ Options:
     -d=<file>      --dataset=<file>   Profiles to analyse, as <format>:<location> with format (fasta|ml|snp); give it to the first command that uses profiles
     -m=<file>      --matrix=<file>    Distance matrix to use instead of computing one, as <format>:<location> with format (asymmetric|symmetric)
     -t=<file>      --tree=<file>      Tree to optimize or to give new branch lengths instead of inferring one, as <format>:<location> with format (newick|nexus)
-    -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this, and breaks ties by counting variants up to this level [default: 3]
+    -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this; ties are broken as in PHYLOViZ [default: 3]
     -f             --force-dense      goeburst, goeburstfullmst: keeps every distance in memory even when it exceeds the automatic 320 MiB budget
                    --threshold=<p>    filter loci: smallest proportion, from 0 to 1, of profiles that must call a locus to keep it; filter isolates: smallest proportion of loci a profile must call to keep it [default: 0.95]
                    --cutoff=<number>  cluster bounds: largest number of differing loci between two profiles of the same cluster (required)

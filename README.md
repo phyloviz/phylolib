@@ -50,7 +50,7 @@ Options:
     -d=<file>      --dataset=<file>   Profiles to analyse, as <format>:<location> with format (fasta|ml|snp); give it to the first command that uses profiles
     -m=<file>      --matrix=<file>    Distance matrix to use instead of computing one, as <format>:<location> with format (asymmetric|symmetric)
     -t=<file>      --tree=<file>      Tree to optimize or to give new branch lengths instead of inferring one, as <format>:<location> with format (newick|nexus)
-    -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this, and breaks ties by counting variants up to this level [default: 3]
+    -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this; ties are broken as in PHYLOViZ [default: 3]
     -f             --force-dense      goeburst, goeburstfullmst: keeps every distance in memory even when it exceeds the automatic 320 MiB budget
                    --threshold=<p>    filter loci: smallest proportion, from 0 to 1, of profiles that must call a locus to keep it; filter isolates: smallest proportion of loci a profile must call to keep it [default: 0.95]
                    --cutoff=<number>  cluster bounds: largest number of differing loci between two profiles of the same cluster (required)
@@ -88,7 +88,7 @@ command uses the result of the one before. A command writes its result only if i
 | `--cutoff=<n>` | `cluster bounds` | the largest number of differing loci between two profiles of the same cluster, such as an outbreak cut-off | required |
 | `--tiebreak=<name>` | `edmonds` | ranks the profiles from the most central, by `eburst` (most single-locus variants, as goeBURST) or `harmonic` (smallest harmonic mean distance); rounds each distance to a whole number of loci and, among edges of equal length, prefers the one from the more central profile. GrapeTree's MSTree V2 uses `harmonic` | exact Edmonds |
 | `--shortcut=<n>` | `edmonds` | before Edmonds, attaches each profile directly to a more central profile at most n loci away, as GrapeTree's MSTree V2 does; `auto` is 2, 5, 10 or 20 for fewer than 3000, 10000, 30000 or more profiles | none |
-| `-l`, `--lvs=<n>` | `goeburst` | links only profiles differing at no more than this many loci, and breaks ties by counting single, double, … locus variants up to this level | 3 |
+| `-l`, `--lvs=<n>` | `goeburst` | the level ℓ: links only profiles differing at no more than this many loci; each connected group is a clonal complex. Ties are broken as in PHYLOViZ (see below) | 3 |
 | `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
 
 ### Examples
@@ -164,10 +164,15 @@ phylolib algorithm upgma --matrix=symmetric:distances.txt --out=newick:upgma.nwk
 
 ### goeBURST and memory
 
-`algorithm goeburst` remains the threshold-limited goeBURST implementation and uses `--lvs` (default: 3). When
-estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it may use threshold-filtered
-storage retaining only distances through that bound; `--force-dense` retains all distances instead without changing
-goeBURST's threshold semantics.
+`algorithm goeburst` computes goeBURST at level `--lvs` (default: 3) as the PHYLOViZ desktop application does, and
+gives the same trees. Profiles at most ℓ loci apart are linked and each connected group is a clonal complex. Within
+each clonal complex the edges are chosen, among those of equal distance, by the single-, double- and triple-locus
+variants and the profiles further away, counted within the clonal complex, then by frequency and then by id.
+Identical profiles are handled as one sequence type whose frequency is the number of isolates, and each copy is
+attached to it with a branch of length 0 (this needs `--dataset`; with `--matrix` alone every profile has frequency
+1). When estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it may use
+threshold-filtered storage retaining only distances through ℓ, or through 3 if ℓ is smaller, as the triple-locus
+variants are always counted; `--force-dense` retains all distances instead without changing goeBURST's results.
 `algorithm goeburstfullmst` builds one complete goeBURST Full MST from a symmetric, complete matrix of positive
 integral LV distances. Matrix-only input has equal-frequency tie semantics because profile frequencies are not stored
 in the matrix format. When estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it
