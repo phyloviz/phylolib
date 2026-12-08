@@ -42,7 +42,7 @@ Usage:
     phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
-    phylolib optimization (lbr) [options]
+    phylolib optimization (lbr|nni|spr) [options]
     phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
 
 Options:
@@ -57,6 +57,7 @@ Options:
                    --tiebreak=<name>  edmonds: ranks the profiles from the most central (eburst|harmonic), rounds each distance to a whole number of loci and, among equal distances, prefers the edge from the more central profile, as GrapeTree's MSTree V2 (which uses harmonic)
                    --shortcut=<n>     edmonds: first attaches each profile to a more central profile at most n loci away, as GrapeTree's MSTree V2; auto is 2, 5, 10 or 20 by number of profiles
                    --weights=<name>   lbr: ranks the profiles from the most central (harmonic|eburst) to recraft branches, as GrapeTree's MSTree V2 [default: harmonic]
+                   --spr              nni: also improves the same tree by SPR and keeps the shorter tree, as FastME's -nB -s [default: false]
 ```
 
 ### Commands
@@ -71,7 +72,7 @@ kind that can be repeated, such as `filter` and `optimization`, run in the order
 | `distance` | computes the distance between every pair of profiles | profiles | matrix |
 | `correction` | corrects distances for multiple substitutions at a site (sequence data) | matrix | matrix |
 | `algorithm` | infers a tree or minimum spanning tree from the distances | matrix | tree |
-| `optimization` | improves a tree by local rearrangements: `lbr` is the local branch recrafting of GrapeTree's MSTree V2 | tree | tree |
+| `optimization` | improves a tree by local rearrangements: `lbr` is the local branch recrafting of GrapeTree's MSTree V2; `nni` and `spr` improve a neighbour-joining tree under balanced minimum evolution, as FastME | tree | tree |
 | `lengths` | keeps the edges of a tree and sets each branch length to the distance between the two profiles it joins | tree and profiles | tree |
 
 Input comes from the option of the first command that needs it (`--dataset`, `--matrix` or `--tree`), and each later
@@ -83,13 +84,14 @@ command uses the result of the one before. A command writes its result only if i
 |---|---|---|---|
 | `-d`, `--dataset=<format>:<file>` | the first command that uses profiles | the profiles to analyse; `ml` for allelic profiles (MLST, cgMLST), `fasta` or `snp` for sequences | — |
 | `-m`, `--matrix=<format>:<file>` | `correction`, `algorithm` | a distance matrix to use instead of computing one; `symmetric` or `asymmetric` | — |
-| `-t`, `--tree=<format>:<file>` | `optimization`, `lengths` | a tree to optimize or to give new branch lengths instead of inferring one; `newick` or `nexus` | — |
+| `-t`, `--tree=<format>:<file>` | `optimization`, `lengths` | a tree to optimize or to give new branch lengths instead of inferring one; `newick` or `nexus`, read as the Newick standard allows: quoted labels (`'S. aureus'`), comments in square brackets, and any number as a branch length, including negative ones, which neighbour joining can give, and exponents (`1e-5`) | — |
 | `-o`, `--out=<format>:<file>` | any command | where to write that command's result: `symmetric` or `asymmetric` for a matrix, `newick` or `nexus` for a tree, `tsv` for clusters | not written |
 | `--threshold=<p>` | `filter loci`, `filter isolates` | `filter loci` keeps a locus if at least this proportion of profiles call it; `filter isolates` keeps a profile if it calls at least this proportion of loci | 0.95 |
 | `--cutoff=<n>` | `cluster bounds` | the largest number of differing loci between two profiles of the same cluster, such as an outbreak cut-off | required |
 | `--tiebreak=<name>` | `edmonds` | ranks the profiles from the most central, by `eburst` (most single-locus variants, as goeBURST) or `harmonic` (smallest harmonic mean distance); rounds each distance to a whole number of loci and, among edges of equal length, prefers the one from the more central profile. GrapeTree's MSTree V2 uses `harmonic` | exact Edmonds |
 | `--shortcut=<n>` | `edmonds` | before Edmonds, attaches each profile directly to a more central profile at most n loci away, as GrapeTree's MSTree V2 does; `auto` is 2, 5, 10 or 20 for fewer than 3000, 10000, 30000 or more profiles | none |
 | `--weights=<name>` | `lbr` | how `lbr` ranks the profiles from the most central, `harmonic` or `eburst`, as for `--tiebreak` | harmonic |
+| `--spr` | `nni` | also improves the same starting tree by SPR, and keeps the shorter of the two, as FastME's `-nB -s` | off |
 | `-l`, `--lvs=<n>` | `goeburst` | the level ℓ: links only profiles differing at no more than this many loci; each connected group is a clonal complex. Ties are broken as in PHYLOViZ (see below) | 3 |
 | `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
 
@@ -325,6 +327,32 @@ phylolib algorithm unj --matrix=symmetric:distances.txt --out=newick:unj.nwk
 phylolib algorithm upgma --matrix=symmetric:distances.txt --out=newick:upgma.nwk
 ```
 
+### Improving neighbour-joining trees
+
+Neighbour joining joins one pair at a time and never goes back, so its tree is not always the shortest under the
+criterion it follows, balanced minimum evolution. `optimization nni` and `optimization spr` improve the tree under that
+criterion, as FastME does after building its tree, and give the same trees as FastME 2.1.6:
+
+| Command | What it does | Same trees as |
+|---|---|---|
+| `optimization nni` | Nearest neighbour interchanges (Desper and Gascuel 2002): around each internal branch, two subtrees may swap; the swap that shortens the tree most is made, until none does. | FastME `-nB` |
+| `optimization spr` | Subtree pruning and regrafting (Hordijk and Gascuel 2005): a subtree may be cut and joined to any other branch; the move that shortens the tree most is made, until none does. SPR includes the NNI moves and searches more widely. | FastME `-s` |
+| `optimization nni --spr` | Both, each from the same tree, keeping the shorter tree. | FastME `-nB -s` |
+
+The branches of an improved tree get the lengths of balanced minimum evolution. The steps need a binary tree whose
+leaves are the profiles, such as a tree from `saitounei`, `studierkepler` or `unj`, and stop with an error on a
+minimum spanning tree. They also run on a tree of the UPGMA family, but the result is then no longer ultrametric. Note
+that FastME's `-n` without `B` after UNJ is the least-squares NNI, which PhyloLib does not have.
+
+```
+phylolib distance pdistance --dataset=fasta:alignment.fasta : correction jukescantor : algorithm studierkepler : optimization nni --spr --out=newick:me.nwk
+```
+
+When the neighbour-joining step has ties, PhyloLib and FastME may choose different pairs and so start from different
+trees (see above). And when no move shortens the tree, FastME keeps either the neighbour-joining lengths or the
+balanced ones, whose totals are equal, by a rounding difference in the last digits; PhyloLib may then keep the other
+lengths, with the same topology.
+
 ### Distance bounds and certain clusters
 
 With missing calls, the true number of differing loci between two profiles is unknown but bounded: at least the
@@ -344,6 +372,14 @@ ST3     2        1         3
 not depending on the missing calls. When `certain` and `possible` agree for a profile, its cluster does not depend on
 missing data. With t equal to a goeBURST level, the clusters are the clonal complexes at that level. Filtering loci
 first narrows the bounds.
+
+The same holds for aligned sequences, with sites in place of loci: a missing site (a gap, `N`, `?` or an IUPAC code)
+may or may not hide a SNP, so the bounds are numbers of SNPs, and the clusters are those of a threshold of t SNPs, as
+used to find outbreak clusters. The bounds are for counts of differences only, not for `pdistance` or `kimura`:
+
+```
+phylolib cluster bounds --cutoff=12 --dataset=fasta:alignment.fasta --out=tsv:clusters.tsv
+```
 
 ### Warnings about combinations
 

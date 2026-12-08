@@ -23,7 +23,6 @@ public class NexusTest {
 				{ Stream.of("BEGIN TREES;", "\tTree result = 1;", "END;") },
 				{ Stream.of("BEGIN TREES;", "\tTree result = ((A:2.3,B:1:3.1,C:0.2)_;", "END;") },
 				{ Stream.of("BEGIN TREES;", "\tTree result = (A:2:2)B;", "END;") },
-				{ Stream.of("BEGIN TREES;", "\tTree result = (A:2)B:1;", "END;") },
 				{ Stream.of("BEGIN TREES;", "\tTree result = (A:2)B:;", "END;") },
 				{ Stream.of("BEGIN TREES;", "\tTree result = (A:2)B", "END;") }
 		};

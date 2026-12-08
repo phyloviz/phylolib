@@ -17,7 +17,8 @@ public enum Option {
     CUTOFF('\0', Format.NATURAL),
     TIEBREAK('\0', Format.NAME),
     SHORTCUT('\0', Format.NATURAL_OR_AUTO),
-    WEIGHTS('\0', Format.NAME, "harmonic");
+    WEIGHTS('\0', Format.NAME, "harmonic"),
+    SPR('\0', Format.FLAG, "false");
 
     private final String alias;
     private final Format format;

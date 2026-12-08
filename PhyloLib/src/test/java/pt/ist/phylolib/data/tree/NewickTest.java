@@ -23,7 +23,6 @@ public class NewickTest {
 				{ Stream.of("1;") },
 				{ Stream.of("((A:2.3,B:1.0:3.1,C:0.2)_;") },
 				{ Stream.of("(A:2:2)B;") },
-				{ Stream.of("(A:2)B:1;") },
 				{ Stream.of("(A:2)B:;") },
 				{ Stream.of("(A:2)B") }
 		};
@@ -76,6 +75,56 @@ public class NewickTest {
 		String data = new Newick().parse(tree);
 
 		assertEquals(data, "((A:2.3,B:1.0)_:3.1,C:0.2)_;");
+	}
+
+
+	@DataProvider
+	public Object[][] lengths() {
+		return new Object[][] {
+				{ "-0.009", -0.009 }, { "+2", 2.0 }, { "5", 5.0 }, { "5.", 5.0 }, { ".5", 0.5 }, { "1e-5", 1e-5 },
+				{ "1E-5", 1e-5 }, { "1.0E7", 1e7 }, { "2.5e+3", 2500.0 }, { "-1.25E-2", -0.0125 }
+		};
+	}
+
+	@Test(dataProvider = "lengths")
+	public void parse_BranchLength_AnyNumber(String length, double value) {
+		Tree tree = new Newick().parse(Stream.of("(A:" + length + ",B:1)_;"), new Options());
+
+		assertEquals(tree.edges().filter(e -> e.to() == 0).findFirst().orElseThrow().distance(), value);
+	}
+
+	@DataProvider
+	public Object[][] invalidLengths() {
+		return new Object[][] { { "NaN" }, { "Infinity" }, { "1.5d" }, { "0x1p3" }, { "e5" }, { "-" }, { "1e" } };
+	}
+
+	@Test(dataProvider = "invalidLengths")
+	public void parse_InvalidBranchLength_Null(String length) {
+		assertNull(new Newick().parse(Stream.of("(A:" + length + ",B:1)_;"), new Options()));
+	}
+
+	@Test
+	public void parse_QuotedLabelsCommentsAndBlanks_AsTheStandard() {
+		Stream<String> data = Stream.of("[a comment] ( 'Staph aureus':1 [length], 'O''Brien' : 2 ,",
+				"(C:3,D:4)95:0.5 ) root : 0.1 ;");
+
+		Tree tree = new Newick().parse(data, new Options());
+
+		assertEquals(tree.ids(), new String[] { "Staph aureus", "O'Brien", "C", "D", "95", "root" });
+		assertEquals(tree.edges().count(), 5L);
+	}
+
+	@Test
+	public void format_LabelsThatNeedQuotes_ReadBack() {
+		Tree tree = new Tree(new String[] { "Staph aureus", "O'Brien", "C" });
+		tree.add(new Edge(3, 0, -0.5));
+		tree.add(new Edge(3, 1, 1e-7));
+		tree.add(new Edge(3, 2, 2e7));
+
+		Tree read = new Newick().parse(Stream.of(new Newick().parse(tree)), new Options());
+
+		assertEquals(read.ids(), new String[] { "Staph aureus", "O'Brien", "C", "_" });
+		assertEquals(read.edges().map(Edge::distance).toList(), List.of(-0.5, 1e-7, 2e7));
 	}
 
 }
