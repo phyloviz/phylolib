@@ -4,6 +4,11 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * No longer used: replaced by {@link BinomialHeaps}, which keeps the same data in arrays. Kept until the code is
+ * cleaned up, then deleted.
+ */
+@Deprecated
 final class BinomialHeap {
 
 	private final Map<EdgeNode, Node> nodes;

@@ -234,8 +234,8 @@ java -Xmx16g -jar build/libs/PhyloLib-1.0.0.jar distance hamming --dataset=ml:pr
 ```
 
 As a guide, a symmetric matrix of 10 000 profiles takes 400 MB; neighbour joining keeps another 800 MB, and the
-hierarchical clusterings another 2.8 GB. `edmonds` without `--tiebreak` and `--shortcut` keeps about 200 bytes for
-every ordered pair of profiles (20 GB for 10 000 profiles); MSTree V2 keeps them only for the distinct profiles left
+hierarchical clusterings another 2.8 GB. `edmonds` without `--tiebreak` and `--shortcut` keeps about 44 bytes for
+every ordered pair of profiles (4.4 GB for 10 000 profiles); MSTree V2 keeps them only for the distinct profiles left
 after its shortcuts.
 
 ### Allelic profiles and missing calls

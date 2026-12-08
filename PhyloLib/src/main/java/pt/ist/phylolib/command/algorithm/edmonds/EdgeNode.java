@@ -5,6 +5,11 @@ import pt.ist.phylolib.data.tree.Edge;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * No longer used: replaced by {@link EdgeNodes}, which keeps the same data in arrays. Kept until the code is
+ * cleaned up, then deleted.
+ */
+@Deprecated
 final class EdgeNode {
 
 	private final Edge edge;

@@ -49,8 +49,11 @@ public final class Edmonds extends Algorithm {
 	private static final String TIEBREAK = "edmonds: unknown --tiebreak '%s'; use one of %s";
 	private static final String UNKNOWN_SCALE = "edmonds: the scale of the matrix is unknown, so --tiebreak and "
 			+ "--shortcut read its values as numbers of differing loci";
-	/** The bytes of the objects kept for each ordered pair of profiles, measured. */
-	private static final long PAIR_BYTES = 200;
+	/**
+	 * The bytes kept for each ordered pair of profiles: its weight and the fields of its node in the Camerini forest
+	 * and in a binomial heap, 35 bytes, and its slot in the forest's hash table, up to 8.
+	 */
+	private static final long PAIR_BYTES = 44;
 
 	private static final int NONE = -2;
 	private static final int AUTO = -1;
@@ -60,14 +63,15 @@ public final class Edmonds extends Algorithm {
 	private int shortcut = NONE;
 	private Dataset dataset;
 
-	private Comparator<EdgeNode> comparator;
-	private BinomialHeap[] queues;
+	private EdgeNodes nodes;
+	private BinomialHeaps.Order order;
+	private BinomialHeaps queues;
 	private DisjointSet weaklyConnected;
 	private WeightedDisjointSet stronglyConnected;
 	private LinkedList<Integer> roots;
 	private Forest forest;
-	private EdgeNode[] inEdgeNode;
-	private List<List<EdgeNode>> edgeNodeCycle;
+	private int[] inEdgeNode;
+	private List<List<Integer>> edgeNodeCycle;
 
 	@Override
 	public void init(Context context, Options options) throws MissingInputException {
@@ -257,12 +261,12 @@ public final class Edmonds extends Algorithm {
 		init(matrix);
 		while (!roots.isEmpty()) {
 			int root = roots.pop();
-			EdgeNode min = getMinEdgeNode(root);
-			if (min == null)
+			int min = getMinEdgeNode(root);
+			if (min == EdgeNodes.NONE)
 				continue;
 			processCameriniForest(min, root);
-			int u = min.getEdge().from();
-			int v = min.getEdge().to();
+			int u = nodes.from(min);
+			int v = nodes.to(min);
 			if (weaklyConnected.findSet(u) != weaklyConnected.findSet(v)) {
 				inEdgeNode[root] = min;
 				weaklyConnected.unionSet(u, v);
@@ -274,95 +278,106 @@ public final class Edmonds extends Algorithm {
 
 	private void init(Matrix matrix) {
 		int size = matrix.size();
-		this.comparator = Comparator.comparing(EdgeNode::getEdge, Comparator.comparingDouble(this::getAdjustedWeight)
-				.thenComparingInt(i -> Integer.min(i.from(), i.to()))
-				.thenComparingInt(i -> Integer.max(i.from(), i.to())));
+		this.nodes = new EdgeNodes(size);
+		// by adjusted weight, then by the smaller and the larger end
+		this.order = (a, b) -> {
+			int comparison = Double.compare(getAdjustedWeight(a), getAdjustedWeight(b));
+			if (comparison != 0)
+				return comparison;
+			comparison = Integer.compare(Integer.min(nodes.from(a), nodes.to(a)), Integer.min(nodes.from(b), nodes.to(b)));
+			if (comparison != 0)
+				return comparison;
+			return Integer.compare(Integer.max(nodes.from(a), nodes.to(a)), Integer.max(nodes.from(b), nodes.to(b)));
+		};
 		this.stronglyConnected = new WeightedDisjointSet(size);
 		this.weaklyConnected = new DisjointSet(size);
-		this.queues = new BinomialHeap[size];
-		this.inEdgeNode = new EdgeNode[size];
-		this.forest = new Forest(size);
+		this.queues = new BinomialHeaps(size, (int) Math.max(0, (long) size * (size - 1)), order);
+		this.inEdgeNode = new int[size];
+		this.forest = new Forest(size, nodes);
 		this.roots = new LinkedList<>();
 		this.edgeNodeCycle = new ArrayList<>(size);
 		for (int i = 0; i < size; i++) {
 			this.roots.add(i);
-			this.queues[i] = new BinomialHeap(this.comparator);
+			this.inEdgeNode[i] = EdgeNodes.NONE;
 			this.edgeNodeCycle.add(i, null);
 		}
 		for (int i = 0; i < size; i++) {
 			for (int j = 0; j < size; j++)
-				if (i != j)
-					queues[j].push(new EdgeNode(new Edge(i, j, matrix.distance(i, j))));
+				if (i != j) {
+					int edge = nodes.edge(i, j);
+					nodes.weight(edge, matrix.distance(i, j));
+					queues.push(j, edge);
+				}
 		}
 	}
 
-	private void contract(int u, int v, int root, EdgeNode min) {
+	private void contract(int u, int v, int root, int min) {
 		List<Integer> contractionSet = new ArrayList<>();
 		contractionSet.add(stronglyConnected.findSet(v));
-		List<EdgeNode> nodes = new ArrayList<>();
-		nodes.add(min);
-		Map<Integer, EdgeNode> map = new HashMap<>();
+		List<Integer> cycle = new ArrayList<>();
+		cycle.add(min);
+		Map<Integer, Integer> map = new HashMap<>();
 		map.put(stronglyConnected.findSet(v), min);
-		inEdgeNode[root] = null;
-		for (int i = stronglyConnected.findSet(u); inEdgeNode[i] != null; i = stronglyConnected
-				.findSet(inEdgeNode[i].getEdge().from())) {
+		inEdgeNode[root] = EdgeNodes.NONE;
+		for (int i = stronglyConnected.findSet(u); inEdgeNode[i] != EdgeNodes.NONE; i = stronglyConnected
+				.findSet(nodes.from(inEdgeNode[i]))) {
 			map.put(i, inEdgeNode[i]);
-			nodes.add(inEdgeNode[i]);
+			cycle.add(inEdgeNode[i]);
 			contractionSet.add(i);
 		}
-		Edge edge = Collections.max(nodes, comparator).getEdge();
-		int dst = stronglyConnected.findSet(edge.to());
+		// the first of the largest, as Collections.max
+		int edge = cycle.get(0);
+		for (int node : cycle)
+			if (order.compare(node, edge) > 0)
+				edge = node;
+		int dst = stronglyConnected.findSet(nodes.to(edge));
 		double max = getAdjustedWeight(edge);
 		for (Integer node : contractionSet)
-			stronglyConnected.addWeight(node, max - getAdjustedWeight(map.get(node).getEdge()));
-		for (EdgeNode node : nodes)
-			stronglyConnected.unionSet(node.getEdge().from(), node.getEdge().to());
-		int rep = stronglyConnected.findSet(edge.to());
+			stronglyConnected.addWeight(node, max - getAdjustedWeight(map.get(node)));
+		for (int node : cycle)
+			stronglyConnected.unionSet(nodes.from(node), nodes.to(node));
+		int rep = stronglyConnected.findSet(nodes.to(edge));
 		roots.add(0, rep);
 		performHeapUnion(rep, contractionSet);
 		forest.updateMax(rep, dst);
-		edgeNodeCycle.set(rep, nodes);
+		edgeNodeCycle.set(rep, cycle);
 	}
 
 	private void performHeapUnion(int rep, List<Integer> contractionSet) {
-		BinomialHeap heap = queues[rep];
 		for (Integer node : contractionSet)
 			if (rep != node)
-				heap.union(queues[node]);
+				queues.union(rep, node);
 	}
 
-	private EdgeNode getMinEdgeNode(int root) {
-		BinomialHeap pq = queues[root];
-		if (pq.isEmpty()) {
+	private int getMinEdgeNode(int root) {
+		if (queues.isEmpty(root)) {
 			forest.addEntryToRset(root);
-			return null;
+			return EdgeNodes.NONE;
 		}
-		EdgeNode minEdgeNode = pq.pop();
-		Edge min = minEdgeNode.getEdge();
-		while (!pq.isEmpty() && stronglyConnected.sameSet(min.from(), min.to())) {
-			minEdgeNode = pq.pop();
-			min = minEdgeNode.getEdge();
-		}
-		if (stronglyConnected.sameSet(min.from(), min.to())) {
+		int min = queues.pop(root);
+		while (!queues.isEmpty(root) && stronglyConnected.sameSet(nodes.from(min), nodes.to(min)))
+			min = queues.pop(root);
+		if (stronglyConnected.sameSet(nodes.from(min), nodes.to(min))) {
 			forest.addEntryToRset(root);
-			return null;
+			return EdgeNodes.NONE;
 		}
-		return minEdgeNode;
+		return min;
 	}
 
-	private void processCameriniForest(EdgeNode minEdgeNode, int root) {
-		forest.add(minEdgeNode);
+	private void processCameriniForest(int min, int root) {
+		forest.add(min);
 		if (edgeNodeCycle.get(root) == null)
-			forest.addPi(root, minEdgeNode);
+			forest.addPi(root, min);
 		else
-			for (EdgeNode node : edgeNodeCycle.get(root)) {
-				node.setParent(minEdgeNode);
-				minEdgeNode.addChild(node);
+			for (int node : edgeNodeCycle.get(root)) {
+				nodes.parent(node, min);
+				nodes.addChild(min, node);
 			}
 	}
 
-	private double getAdjustedWeight(Edge edge) {
-		return edge.distance() + stronglyConnected.findWeight(edge.to());
+	private double getAdjustedWeight(int edge) {
+		return nodes.weight(edge) + stronglyConnected.findWeight(nodes.to(edge));
 	}
+
 
 }
