@@ -54,4 +54,38 @@ public class FASTATest {
 		assertEquals(dataset.profile(1).id(), "B");
 	}
 
+	@Test
+	public void parse_LowerCase_ReadAsUpperCase() {
+		Dataset dataset = new FASTA().parse(Stream.of(">A", "acgt", ">B", "ACGT"), new Options());
+
+		assertEquals(dataset.size(), 2);
+		for (int i = 0; i < 4; i++)
+			assertEquals(dataset.profile(0).locus(i), dataset.profile(1).locus(i));
+	}
+
+	@DataProvider
+	public Object[][] ambiguous() {
+		return new Object[][] { { 'N' }, { 'n' }, { '?' }, { 'R' }, { 'Y' }, { 'S' }, { 'W' }, { 'K' }, { 'M' },
+		                        { 'B' }, { 'D' }, { 'H' }, { 'V' } };
+	}
+
+	@Test(dataProvider = "ambiguous")
+	public void parse_AmbiguousBase_MissingSite(char base) {
+		Dataset dataset = new FASTA().parse(Stream.of(">A", "AC" + base + "T", ">B", "ACGT"), new Options());
+
+		assertEquals(dataset.size(), 2);
+		assertNull(dataset.profile(0).locus(2));
+		assertEquals(dataset.profile(0).missing(), 1);
+		assertEquals(dataset.profile(1).missing(), 0);
+	}
+
+	@Test
+	public void parse_SequenceOverSeveralLines_Joined() {
+		Dataset dataset = new FASTA().parse(Stream.of(">A", "AC", "nt", ">B", "ACGT"), new Options());
+
+		assertEquals(dataset.profile(0).size(), 4);
+		assertNull(dataset.profile(0).locus(2));
+		assertEquals(dataset.profile(0).locus(3), dataset.profile(1).locus(3));
+	}
+
 }

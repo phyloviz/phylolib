@@ -97,13 +97,33 @@ public abstract class NeighbourJoining extends Algorithm {
 		Cluster cj = clusters.remove(edge.to());
 		double iu = branch(edge, ci, cj);
 		double ju = edge.distance() - iu;
-		tree.add(new Edge(cluster, edge.from(), iu));
-		tree.add(new Edge(cluster, edge.to(), ju));
+		tree.add(new Edge(cluster, edge.from(), iu - ci.excess));
+		tree.add(new Edge(cluster, edge.to(), ju - cj.excess));
 		return new Pair<>(new Pair<>(ci, cj), new Pair<>(iu, ju));
 	}
 
+	/**
+	 * Estimates the length of the branch from the first cluster of the given pair to the new node, as
+	 * {@code d(i,j)/2 + Σ w(k)(d(i,k) − d(j,k)) / (2 Σ w(k))}, where k ranges over the other clusters and w is the
+	 * {@link #weight(Cluster) weight}. With unit weights this is the formula of Saitou and Nei (1987, eq. 6a), and of
+	 * Studier and Keppler (1988); with the number of profiles as weight it is the one of UNJ (Gascuel 1997).
+	 */
 	private double branch(Edge edge, Cluster ci, Cluster cj) {
-		return edge.distance() / 2 + (ci.sum - cj.sum) / (2 * (clusters.size() + 2 - (weight(ci) + weight(cj))));
+		int i = edge.from();
+		int j = edge.to();
+		double difference = 0;
+		double weights = 0;
+		for (Map.Entry<Integer, Cluster> entry : clusters.entrySet()) {
+			int k = entry.getKey();
+			Cluster ck = entry.getValue();
+			difference += weight(ck) * (distance(i, ci, k, ck) - distance(j, cj, k, ck));
+			weights += weight(ck);
+		}
+		return edge.distance() / 2 + difference / (2 * weights);
+	}
+
+	private static double distance(int i, Cluster ci, int k, Cluster ck) {
+		return k < i ? ck.distances.get(i) : ci.distances.get(k);
 	}
 
 	/**
@@ -120,14 +140,16 @@ public abstract class NeighbourJoining extends Algorithm {
 		int j = edge.to();
 		int u = cluster++;
 		Cluster cu = new Cluster(ci.elements + cj.elements);
+		double lambda = lambda(ci, cj);
+		cu.excess = lambda * (iu - length(iu)) + (1 - lambda) * (ju - length(ju));
 		clusters.forEach((k, ck) -> {
 			Map<Integer, Double> dk = ck.distances;
 			Double ik = k < i ? dk.remove(i) : ci.distances.remove(k);
 			Double jk = k < j ? dk.remove(j) : cj.distances.remove(k);
 			double dissimilarity = dissimilarity(ci, cj, iu, ju, ik, jk);
 			dk.put(u, dissimilarity);
-			ck.sum += weight(cu) * dissimilarity - ik - jk;
-			cu.sum += weight(ck) * dissimilarity;
+			ck.sum += dissimilarity - ik - jk;
+			cu.sum += dissimilarity;
 		});
 		clusters.put(u, cu);
 	}
@@ -164,7 +186,7 @@ public abstract class NeighbourJoining extends Algorithm {
 		Map.Entry<Integer, Cluster> second = iterator.next();
 		int j = second.getKey();
 		Cluster cj = second.getValue();
-		tree.add(new Edge(i, j, i < j ? ci.distances.get(j) : cj.distances.get(i)));
+		tree.add(new Edge(i, j, distance(i, ci, j, cj) - ci.excess - cj.excess));
 	}
 
 	private static final class Pair<T, R> {
@@ -180,14 +202,20 @@ public abstract class NeighbourJoining extends Algorithm {
 	}
 
 	/**
-	 * Represents a cluster as the amount of elements in it, the total length of the
-	 * cluster and the distances to other clusters.
+	 * Represents a cluster as the amount of elements in it, the sum of its distances to the other clusters, the
+	 * distances to other clusters, and its excess.
+	 * <p>
+	 * The excess is how much the distances from this cluster exceed the distances from its node, because the
+	 * reduction did not subtract the branch lengths (as in Saitou and Nei, 1987, eq. 5). It is subtracted from the
+	 * estimated length of the branch above the cluster, as Saitou and Nei do (for example, L_AB = L_(1-2)B − D_12/2).
+	 * It is zero for single profiles, and for the reductions that subtract the branch lengths.
 	 */
 	protected final class Cluster {
 
 		protected final int elements;
 		private final Map<Integer, Double> distances;
 		private double sum;
+		private double excess;
 
 		private Cluster(int elements) {
 			this.elements = elements;

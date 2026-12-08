@@ -277,6 +277,28 @@ its internal lengths and its single-precision arithmetic, and the whole pipeline
 its Edmonds program on simulated datasets with missing calls and repeated profiles. Without that program GrapeTree
 falls back to another implementation, which can give a different tree.
 
+### Neighbour joining and hierarchical clustering
+
+These algorithms build a tree from any distance matrix. Each one was compared with a reference implementation on
+random matrices, and gives the same trees, topology and branch lengths:
+
+| Algorithm | What it does | Same trees as |
+|---|---|---|
+| `saitounei` | Neighbour joining as in Saitou and Nei (1987): the distance to a joined pair is the average of the two distances (eq. 5), and the branch above a joined pair is shortened by half the distance between the pair. | `studierkepler`; FastME `-m N -w none`; scikit-bio `nj`; Biopython `nj` |
+| `studierkepler` | Neighbour joining as in Studier and Keppler (1988), the form most tools use: the branch lengths are subtracted from the distances to a joined pair. | FastME `-m N -w none`; scikit-bio `nj`; Biopython `nj` |
+| `unj` | Unweighted neighbour joining (Gascuel 1997): a cluster counts as many profiles as it holds, so profiles in large clusters are not down-weighted. | FastME `-m U -w none`; DecentTree `-t UNJ` |
+| `sl`, `cl`, `upgma`, `wpgma` | Single linkage, complete linkage, average linkage (UPGMA) and weighted average linkage (WPGMA). | SciPy `linkage` with `single`, `complete`, `average` and `weighted` |
+| `upgmc`, `wpgmc` | Centroid linkage (UPGMC) and median linkage (WPGMC), with the Lance–Williams formulas applied to the distances as given. | SciPy `linkage` with `centroid` and `median`, which square Euclidean distances first: give PhyloLib squared Euclidean distances to get SciPy's trees |
+
+`saitounei` and `studierkepler` are two forms of the same method and give the same trees (Gascuel 1994). The neighbour
+joining trees are unrooted, and PhyloLib roots them at the midpoint. When several pairs tie, tools may pick different
+pairs and so give different trees; PhyloLib's tree is then one of the trees the method allows.
+
+```
+phylolib algorithm unj --matrix=symmetric:distances.txt --out=newick:unj.nwk
+phylolib algorithm upgma --matrix=symmetric:distances.txt --out=newick:upgma.nwk
+```
+
 ### Distance bounds and certain clusters
 
 With missing calls, the true number of differing loci between two profiles is unknown but bounded: at least the
