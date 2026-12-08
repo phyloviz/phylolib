@@ -7,10 +7,7 @@ import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Responsible for calculating a {@link Tree phylogenetic tree} from a
@@ -19,7 +16,12 @@ import java.util.Map;
 public abstract class NeighbourJoining extends Algorithm {
 
 	private int cluster;
-	private Map<Integer, Cluster> clusters;
+	private int size;
+	private Cluster[] clusters;   // by cluster id; null once joined
+	private int[] slot;           // by cluster id: its row in distances
+	private double[][] distances; // by slot, both ways
+	private int[] order;          // every cluster id, in the order in which they are visited
+	private int active;
 
 	@Override
 	public List<String> warnings(Matrix matrix) {
@@ -32,12 +34,9 @@ public abstract class NeighbourJoining extends Algorithm {
 	@Override
 	protected Tree processImpl(Matrix matrix) {
 		Tree tree = init(matrix);
-		while (clusters.size() > 2) {
-			Edge edge = select();
-			Pair<Pair<Cluster, Cluster>, Pair<Double, Double>> values = join(edge, tree);
-			Pair<Cluster, Cluster> clusters = values.first;
-			Pair<Double, Double> distances = values.second;
-			reduce(edge, clusters.first, clusters.second, distances.first, distances.second);
+		while (active > 2) {
+			int[] pair = select();
+			join(pair[0], pair[1], tree);
 		}
 		finish(tree);
 		tree.rootAtMidpoint();
@@ -45,21 +44,55 @@ public abstract class NeighbourJoining extends Algorithm {
 	}
 
 	private Tree init(Matrix matrix) {
-		int size = matrix.size();
-		this.cluster = size;
-		this.clusters = new HashMap<>(size);
-		for (int i = 0; i < size; i++)
-			this.clusters.put(i, new Cluster(1));
+		size = matrix.size();
+		cluster = size;
+		int ids = Math.max(2 * size - 1, size);
+		clusters = new Cluster[ids];
+		slot = new int[ids];
+		distances = new double[size][size];
+		order = order(size, ids);
+		active = size;
 		for (int i = 0; i < size; i++) {
-			Cluster cluster = this.clusters.get(i);
+			clusters[i] = new Cluster(1);
+			slot[i] = i;
+		}
+		for (int i = 0; i < size; i++) {
+			Cluster ci = clusters[i];
 			for (int j = i + 1; j < size; j++) {
 				double distance = Math.min(matrix.distance(i, j), matrix.distance(j, i));
-				cluster.distances.put(j, distance);
-				cluster.sum += distance;
-				this.clusters.get(j).sum += distance;
+				distances[i][j] = distances[j][i] = distance;
+				ci.sum += distance;
+				clusters[j].sum += distance;
 			}
 		}
 		return new Tree(ids(matrix));
+	}
+
+	/**
+	 * The order in which the clusters are visited, which decides between pairs of equal criterion and the order of
+	 * the sums. It is the order of a {@code HashMap} of the cluster ids made for {@code size} entries, as in earlier
+	 * versions of PhyloLib, so that the trees stay the same: by id modulo the capacity of the table, then by id.
+	 */
+	private static int[] order(int size, int ids) {
+		int capacity = Integer.highestOneBit(Math.max(size - 1, 1)) << 1; // HashMap.tableSizeFor(size)
+		if (size <= 1)
+			capacity = 1;
+		while (size > (int) (capacity * 0.75f))
+			capacity <<= 1;
+		int mask = capacity - 1;
+		Integer[] order = new Integer[ids];
+		for (int i = 0; i < ids; i++)
+			order[i] = i;
+		// HashMap.hash: the bucket of an Integer key is (key ^ key >>> 16) & (capacity - 1)
+		java.util.Arrays.sort(order, (a, b) -> {
+			int ba = (a ^ a >>> 16) & mask;
+			int bb = (b ^ b >>> 16) & mask;
+			return ba != bb ? Integer.compare(ba, bb) : Integer.compare(a, b);
+		});
+		int[] result = new int[ids];
+		for (int i = 0; i < ids; i++)
+			result[i] = order[i];
+		return result;
 	}
 
 	private String[] ids(Matrix matrix) {
@@ -71,35 +104,54 @@ public abstract class NeighbourJoining extends Algorithm {
 		return ids;
 	}
 
-	private Edge select() {
-		Pair<Edge, Double> min = null;
-		for (Map.Entry<Integer, Cluster> i : clusters.entrySet()) {
-			for (Map.Entry<Integer, Cluster> j : clusters.entrySet()) {
-				if (j.getKey() > i.getKey()) {
-					Pair<Edge, Double> current = dissimilarity(i.getKey(), j.getKey(), i.getValue(), j.getValue());
-					if (min == null || min.second > current.second)
-						min = current;
+	private double distance(int i, int j) {
+		return distances[slot[i]][slot[j]];
+	}
+
+	/** The pair of smallest criterion, the first found when several have it; i is below j. */
+	private int[] select() {
+		int[] min = null;
+		double value = 0;
+		int r = active - 2;
+		for (int i : order) {
+			Cluster ci = clusters[i];
+			if (ci == null)
+				continue;
+			double[] row = distances[slot[i]];
+			for (int j : order) {
+				if (j <= i)
+					continue;
+				Cluster cj = clusters[j];
+				if (cj == null)
+					continue;
+				double current = r * row[slot[j]] - ci.sum - cj.sum;
+				if (min == null || value > current) {
+					if (min == null)
+						min = new int[2];
+					min[0] = i;
+					min[1] = j;
+					value = current;
 				}
 			}
 		}
 		if (min == null)
 			throw new IllegalStateException("Cannot select a pair from fewer than two clusters");
-		return min.first;
+		return min;
 	}
 
-	private Pair<Edge, Double> dissimilarity(int i, int j, Cluster ci, Cluster cj) {
-		double ij = ci.distances.get(j);
-		return new Pair<>(new Edge(i, j, ij), (clusters.size() - 2) * ij - ci.sum - cj.sum);
-	}
-
-	private Pair<Pair<Cluster, Cluster>, Pair<Double, Double>> join(Edge edge, Tree tree) {
-		Cluster ci = clusters.remove(edge.from());
-		Cluster cj = clusters.remove(edge.to());
-		double iu = branch(edge, ci, cj);
-		double ju = edge.distance() - iu;
-		tree.add(new Edge(cluster, edge.from(), iu - ci.excess));
-		tree.add(new Edge(cluster, edge.to(), ju - cj.excess));
-		return new Pair<>(new Pair<>(ci, cj), new Pair<>(iu, ju));
+	private void join(int i, int j, Tree tree) {
+		Cluster ci = clusters[i];
+		Cluster cj = clusters[j];
+		clusters[i] = null;
+		clusters[j] = null;
+		active -= 2;
+		double ij = distance(i, j);
+		double iu = branch(i, j, ij);
+		double ju = ij - iu;
+		int u = cluster++;
+		tree.add(new Edge(u, i, iu - ci.excess));
+		tree.add(new Edge(u, j, ju - cj.excess));
+		reduce(i, j, u, ci, cj, iu, ju);
 	}
 
 	/**
@@ -108,22 +160,19 @@ public abstract class NeighbourJoining extends Algorithm {
 	 * {@link #weight(Cluster) weight}. With unit weights this is the formula of Saitou and Nei (1987, eq. 6a), and of
 	 * Studier and Keppler (1988); with the number of profiles as weight it is the one of UNJ (Gascuel 1997).
 	 */
-	private double branch(Edge edge, Cluster ci, Cluster cj) {
-		int i = edge.from();
-		int j = edge.to();
+	private double branch(int i, int j, double ij) {
 		double difference = 0;
 		double weights = 0;
-		for (Map.Entry<Integer, Cluster> entry : clusters.entrySet()) {
-			int k = entry.getKey();
-			Cluster ck = entry.getValue();
-			difference += weight(ck) * (distance(i, ci, k, ck) - distance(j, cj, k, ck));
+		double[] rowI = distances[slot[i]];
+		double[] rowJ = distances[slot[j]];
+		for (int k : order) {
+			Cluster ck = clusters[k];
+			if (ck == null)
+				continue;
+			difference += weight(ck) * (rowI[slot[k]] - rowJ[slot[k]]);
 			weights += weight(ck);
 		}
-		return edge.distance() / 2 + difference / (2 * weights);
-	}
-
-	private static double distance(int i, Cluster ci, int k, Cluster ck) {
-		return k < i ? ck.distances.get(i) : ci.distances.get(k);
+		return ij / 2 + difference / (2 * weights);
 	}
 
 	/**
@@ -135,26 +184,32 @@ public abstract class NeighbourJoining extends Algorithm {
 	 */
 	protected abstract int weight(Cluster i);
 
-	private void reduce(Edge edge, Cluster ci, Cluster cj, double iu, double ju) {
-		int i = edge.from();
-		int j = edge.to();
-		int u = cluster++;
+	private void reduce(int i, int j, int u, Cluster ci, Cluster cj, double iu, double ju) {
 		Cluster cu = new Cluster(ci.elements + cj.elements);
 		double lambda = lambda(ci, cj);
 		cu.excess = lambda * (iu - length(iu)) + (1 - lambda) * (ju - length(ju));
-		clusters.forEach((k, ck) -> {
-			Map<Integer, Double> dk = ck.distances;
-			Double ik = k < i ? dk.remove(i) : ci.distances.remove(k);
-			Double jk = k < j ? dk.remove(j) : cj.distances.remove(k);
+		// the new cluster takes the row of i
+		int row = slot[i];
+		double[] rowI = distances[row];
+		double[] rowJ = distances[slot[j]];
+		for (int k : order) {
+			Cluster ck = clusters[k];
+			if (ck == null)
+				continue;
+			int s = slot[k];
+			double ik = rowI[s];
+			double jk = rowJ[s];
 			double dissimilarity = dissimilarity(ci, cj, iu, ju, ik, jk);
-			dk.put(u, dissimilarity);
+			rowI[s] = distances[s][row] = dissimilarity;
 			ck.sum += dissimilarity - ik - jk;
 			cu.sum += dissimilarity;
-		});
-		clusters.put(u, cu);
+		}
+		slot[u] = row;
+		clusters[u] = cu;
+		active++;
 	}
 
-	private double dissimilarity(Cluster ci, Cluster cj, double iu, double ju, Double ik, Double jk) {
+	private double dissimilarity(Cluster ci, Cluster cj, double iu, double ju, double ik, double jk) {
 		double lambda = lambda(ci, cj);
 		return lambda * (ik - length(iu)) + (1 - lambda) * (jk - length(ju));
 	}
@@ -179,31 +234,23 @@ public abstract class NeighbourJoining extends Algorithm {
 	protected abstract double length(double distance);
 
 	private void finish(Tree tree) {
-		Iterator<Map.Entry<Integer, Cluster>> iterator = clusters.entrySet().iterator();
-		Map.Entry<Integer, Cluster> first = iterator.next();
-		int i = first.getKey();
-		Cluster ci = first.getValue();
-		Map.Entry<Integer, Cluster> second = iterator.next();
-		int j = second.getKey();
-		Cluster cj = second.getValue();
-		tree.add(new Edge(i, j, distance(i, ci, j, cj) - ci.excess - cj.excess));
-	}
-
-	private static final class Pair<T, R> {
-
-		private final T first;
-		private final R second;
-
-		private Pair(T first, R second) {
-			this.first = first;
-			this.second = second;
-		}
-
+		int i = -1;
+		int j = -1;
+		for (int k : order)
+			if (clusters[k] != null) {
+				if (i < 0)
+					i = k;
+				else if (j < 0)
+					j = k;
+			}
+		Cluster ci = clusters[i];
+		Cluster cj = clusters[j];
+		tree.add(new Edge(i, j, distance(i, j) - ci.excess - cj.excess));
 	}
 
 	/**
-	 * Represents a cluster as the amount of elements in it, the sum of its distances to the other clusters, the
-	 * distances to other clusters, and its excess.
+	 * Represents a cluster as the amount of elements in it, the sum of its distances to the other clusters, and its
+	 * excess.
 	 * <p>
 	 * The excess is how much the distances from this cluster exceed the distances from its node, because the
 	 * reduction did not subtract the branch lengths (as in Saitou and Nei, 1987, eq. 5). It is subtracted from the
@@ -213,14 +260,11 @@ public abstract class NeighbourJoining extends Algorithm {
 	protected final class Cluster {
 
 		protected final int elements;
-		private final Map<Integer, Double> distances;
 		private double sum;
 		private double excess;
 
 		private Cluster(int elements) {
 			this.elements = elements;
-			this.sum = 0;
-			this.distances = new HashMap<>(clusters.size());
 		}
 
 	}
