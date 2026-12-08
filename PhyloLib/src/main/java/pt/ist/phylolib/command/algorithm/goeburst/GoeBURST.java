@@ -66,6 +66,24 @@ public class GoeBURST extends Algorithm {
         return new DistanceScope.Bounded(Math.max(lvs, VARIANTS));
     }
 
+    /**
+     * Estimates the counts of variants and the other tables of one entry per profile; the links at level ℓ, which are
+     * few at the usual levels, are not counted.
+     */
+    @Override
+    public long memory(int size, int loci) {
+        return 128L * size;
+    }
+
+    /**
+     * Checks that a distance is a whole number of loci, also when only the distances up to the level are kept.
+     */
+    @Override
+    public void check(String[] ids, int i, int j, double distance) {
+        if (Double.isNaN(distance) || distance < 0 || (!Double.isInfinite(distance) && distance != Math.rint(distance)))
+            throw new IllegalArgumentException(String.format(NOT_WHOLE, distance, ids[i], ids[j]));
+    }
+
     @Override
     public void configureRequiredDistanceScope(Options options) {
         if (distanceScopeConfigured)
@@ -101,10 +119,8 @@ public class GoeBURST extends Algorithm {
         int size = matrix.size();
         for (int i = 0; i < size; i++)
             for (int j = 0; j < i; j++) {
-                double d = matrix.distance(i, j);
                 // Pairs above a sparse matrix's threshold are infinite and simply not linked
-                if (Double.isNaN(d) || d < 0 || (!Double.isInfinite(d) && d != Math.rint(d)))
-                    throw new IllegalArgumentException(String.format(NOT_WHOLE, d, ids[i], ids[j]));
+                check(ids, i, j, matrix.distance(i, j));
             }
 
         // identical profiles are handled as one, the first of them, with the number of copies as its frequency

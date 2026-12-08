@@ -69,11 +69,6 @@ public abstract class NucleotideModel extends Distance {
 	}
 
 	@Override
-	protected final boolean undefinable() {
-		return true;
-	}
-
-	@Override
 	protected final void prepare(Dataset dataset) {
 		long[] counts = new long[4];
 		long total = 0;

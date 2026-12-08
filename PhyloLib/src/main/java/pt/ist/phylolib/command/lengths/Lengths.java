@@ -57,7 +57,7 @@ public final class Lengths implements ICommand<Tree, Tree> {
 	public void init(Context context, Options options) throws MissingInputException {
 		distance.init(context, options);
 		dataset = context.getDataset(options);
-		matrix = distance.process(dataset);
+		matrix = distance.process(dataset); // only the distances along the branches are computed
 	}
 
 	@Override

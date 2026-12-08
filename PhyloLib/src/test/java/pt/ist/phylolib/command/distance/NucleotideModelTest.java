@@ -102,7 +102,8 @@ public class NucleotideModelTest {
 	public void tooDivergent_Throws() {
 		Dataset far = new Dataset(List.of(new Profile("a", "AACCGGTT"), new Profile("b", "CCAATTGG")), Origin.SEQUENCE);
 
-		assertThrows(UndefinedDistanceException.class, () -> new F81().process(far));
+		// the distances are computed when they are first read, here all at once
+		assertThrows(UndefinedDistanceException.class, () -> new F81().process(far).store());
 	}
 
 }

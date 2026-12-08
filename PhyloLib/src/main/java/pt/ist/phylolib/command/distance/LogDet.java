@@ -47,11 +47,6 @@ public final class LogDet extends Distance {
 		return Scale.SUBSTITUTIONS;
 	}
 
-	@Override
-	protected boolean undefinable() {
-		return true;
-	}
-
 	private static int base(Integer site) {
 		if (site == null)
 			return -1;

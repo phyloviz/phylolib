@@ -51,7 +51,7 @@ Options:
     -m=<file>      --matrix=<file>    Distance matrix to use instead of computing one, as <format>:<location> with format (asymmetric|symmetric)
     -t=<file>      --tree=<file>      Tree to optimize or to give new branch lengths instead of inferring one, as <format>:<location> with format (newick|nexus)
     -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this; ties are broken as in PHYLOViZ [default: 3]
-    -f             --force-dense      goeburst, goeburstfullmst: keeps every distance in memory even when it exceeds the automatic 320 MiB budget
+    -f             --force-dense      algorithm, optimization: keeps every distance in memory even when the estimate exceeds the memory budget
                    --threshold=<p>    filter loci: smallest proportion, from 0 to 1, of profiles that must call a locus to keep it; filter isolates: smallest proportion of loci a profile must call to keep it [default: 0.95]
                    --cutoff=<number>  cluster bounds: largest number of differing loci between two profiles of the same cluster (required)
                    --tiebreak=<name>  edmonds: ranks the profiles from the most central (eburst|harmonic), rounds each distance to a whole number of loci and, among equal distances, prefers the edge from the more central profile, as GrapeTree's MSTree V2 (which uses harmonic)
@@ -95,7 +95,7 @@ command uses the result of the one before. A command writes its result only if i
 | `--spr` | `nni` | also improves the same starting tree by SPR, and keeps the shorter of the two, as FastME's `-nB -s` | off |
 | `--gamma=<α>` | `jukescantor`, `kimura`, `f81`, `f84`, `tn93` | lets the rates of the sites vary, following a gamma distribution of shape α (Jin and Nei 1990): the smaller α, the more the rates vary; as FastME's `-g` | equal rates |
 | `-l`, `--lvs=<n>` | `goeburst` | the level ℓ: links only profiles differing at no more than this many loci; each connected group is a clonal complex. Ties are broken as in PHYLOViZ (see below) | 3 |
-| `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
+| `-f`, `--force-dense` | `algorithm`, `optimization` | keeps every distance in memory even when the estimate exceeds the memory budget (see [Memory](#memory)) | off |
 
 ### Examples
 
@@ -191,22 +191,52 @@ phylolib distance pdistance --dataset=fasta:alignment.fasta : correction jukesca
 phylolib algorithm upgma --matrix=symmetric:distances.txt --out=newick:upgma.nwk
 ```
 
-### goeBURST and memory
+### goeBURST
 
 `algorithm goeburst` computes goeBURST at level `--lvs` (default: 3) as the PHYLOViZ desktop application does, and
 gives the same trees. Profiles at most ℓ loci apart are linked and each connected group is a clonal complex. Within
 each clonal complex the edges are chosen, among those of equal distance, by the single-, double- and triple-locus
 variants and the profiles further away, counted within the clonal complex, then by frequency and then by id.
-Identical profiles are handled as one sequence type whose frequency is the number of isolates, and each copy is
-attached to it with a branch of length 0 (this needs `--dataset`; with `--matrix` alone every profile has frequency
-1). When estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it may use
-threshold-filtered storage retaining only distances through ℓ, or through 3 if ℓ is smaller, as the triple-locus
-variants are always counted; `--force-dense` retains all distances instead without changing goeBURST's results.
+Identical profiles, with the same calls at every locus, missing ones included, are handled as one sequence type whose
+frequency is the number of isolates, and each copy is attached to it with a branch of length 0 (this needs
+`--dataset`; with `--matrix` alone every profile has frequency 1). Profiles at distance 0 that are not identical,
+because a missing call hides a difference, stay apart, joined by a branch of length 0.
 `algorithm goeburstfullmst` builds one complete goeBURST Full MST from a symmetric, complete matrix of positive
-integral LV distances. Matrix-only input has equal-frequency tie semantics because profile frequencies are not stored
-in the matrix format. When estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it
-requires `--force-dense`, because the only current complete-pairwise storage is heap-backed dense storage.
-`--force-dense` changes storage only; it never changes an algorithm's distance scope.
+integral LV distances, breaking ties by the variants at every level. Matrix-only input has equal-frequency tie semantics
+because profile frequencies are not stored in the matrix format.
+
+### Memory
+
+Each distance is computed only once whenever the distances fit in memory, and a command that cannot fit stops before
+it starts, saying how much memory it needs, instead of running out of memory midway. Before a command that reads a
+matrix starts, PhyloLib estimates, without computing any distance, the memory it needs: every distance of the matrix,
+8 bytes each (the lower triangle of a symmetric matrix), and what the command keeps besides, such as its own copy of the
+distances. It compares the estimate with a budget of 90% of the maximum Java heap, and keeps the distances in one of
+three ways:
+
+| The command | The estimate fits | It does not fit, distances computed from `--dataset` | It does not fit, matrix read from `--matrix` |
+|-------------|-------------------|------------------------------------------------------|---------------------------------------------|
+| `goeburst`, which needs only the pairs up to ℓ loci apart (or 3, as the triple-locus variants are counted) | every distance, each computed once | only the distances up to ℓ, each computed once | only the distances up to ℓ |
+| `goeburstfullmst`, which reads every pair a few times and in order | every distance, each computed once | none: each distance is computed when it is read | stops with an error |
+| `sl`, `cl`, `upgma`, `wpgma`, `upgmc`, `wpgmc`, `saitounei`, `studierkepler`, `unj`, `edmonds`, and `optimization` `lbr`, `nni` and `spr`, which copy every distance into their own tables | every distance, each computed once | none: each distance is computed as the command copies it, if its own tables fit; otherwise it stops with an error | stops with an error |
+
+The distances kept are passed on to the commands that follow, which do not compute them again. `--force-dense` keeps
+every distance whatever the estimate. Writing a matrix with `--out` reads every distance before the file is opened, so
+that a distance that cannot be computed, such as a corrected distance between saturated sequences, stops PhyloLib
+before it writes anything.
+
+The maximum Java heap is set with `-Xmx`; by default, Java takes a quarter of the memory of the computer. For example,
+with 16 GB for PhyloLib:
+
+```
+PHYLOLIB_OPTS=-Xmx16g build/install/phylolib/bin/phylolib distance hamming --dataset=ml:profiles.tsv : algorithm upgma --out=newick:upgma.nwk
+java -Xmx16g -jar build/libs/PhyloLib-1.0.0.jar distance hamming --dataset=ml:profiles.tsv : algorithm upgma --out=newick:upgma.nwk
+```
+
+As a guide, a symmetric matrix of 10 000 profiles takes 400 MB; neighbour joining keeps another 800 MB, and the
+hierarchical clusterings another 2.8 GB. `edmonds` without `--tiebreak` and `--shortcut` keeps about 200 bytes for
+every ordered pair of profiles (20 GB for 10 000 profiles); MSTree V2 keeps them only for the distinct profiles left
+after its shortcuts.
 
 ### Allelic profiles and missing calls
 

@@ -28,8 +28,8 @@ public final class NNI extends MinimumEvolution {
 
 	@Override
 	public void init(Context context, Options options) throws MissingInputException {
+		spr = Boolean.parseBoolean(options.remove(Option.SPR)); // before the matrix, whose plan depends on it
 		super.init(context, options);
-		spr = Boolean.parseBoolean(options.remove(Option.SPR));
 	}
 
 	@Override

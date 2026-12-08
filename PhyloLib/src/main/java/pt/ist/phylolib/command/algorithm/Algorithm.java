@@ -4,18 +4,20 @@ import pt.ist.phylolib.command.ICommand;
 import pt.ist.phylolib.cli.Options;
 import pt.ist.phylolib.data.matrix.DistanceScope;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.MatrixUse;
 import pt.ist.phylolib.data.tree.Tree;
 
 /**
  * Responsible for calculating a {@link Tree phylogenetic tree} from a
  * {@link Matrix distance matrix}.
  */
-public abstract class Algorithm implements ICommand<Matrix, Tree> {
+public abstract class Algorithm implements ICommand<Matrix, Tree>, MatrixUse {
 
     /**
      * Declares the distance scope this algorithm needs. Complete is the
      * conservative default until an algorithm proves a bounded scope.
      */
+    @Override
     public DistanceScope requiredDistanceScope() {
         return DistanceScope.Complete.INSTANCE;
     }

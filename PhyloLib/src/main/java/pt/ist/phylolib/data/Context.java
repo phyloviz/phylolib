@@ -3,12 +3,13 @@ package pt.ist.phylolib.data;
 import pt.ist.phylolib.cli.Data;
 import pt.ist.phylolib.cli.Option;
 import pt.ist.phylolib.cli.Options;
-import pt.ist.phylolib.command.algorithm.Algorithm;
 import pt.ist.phylolib.command.ICommand;
 import pt.ist.phylolib.data.clustering.Clustering;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.matrix.DistanceScope;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.MatrixStoragePlanner;
+import pt.ist.phylolib.data.matrix.MatrixUse;
 import pt.ist.phylolib.data.tree.Tree;
 import pt.ist.phylolib.exception.MissingInputException;
 
@@ -22,6 +23,8 @@ import pt.ist.phylolib.exception.MissingInputException;
  * {@link MissingInputException} is thrown.
  */
 public final class Context {
+
+	private static final MatrixStoragePlanner STORAGE = new MatrixStoragePlanner();
 
 	private Dataset dataset;
 	private Matrix matrix;
@@ -49,11 +52,52 @@ public final class Context {
 	 *                               previous matrix exists
 	 */
 	public Matrix getMatrix(Options options) throws MissingInputException {
-		DistanceScope requiredScope = currentCommand instanceof Algorithm algorithm
-				? algorithm.requiredDistanceScope()
-				: DistanceScope.Complete.INSTANCE;
+		return getMatrix(options, currentCommand instanceof MatrixUse use ? use : null);
+	}
+
+	/**
+	 * Returns the matrix for a command that uses it, updating it if a matrix option is provided. The matrix is planned
+	 * for that command before any distance is read or computed (see {@link MatrixStoragePlanner}): a matrix read from
+	 * a file keeps every distance or, if they do not fit and the command needs only those up to a distance, only
+	 * those; a matrix whose distances are computed from the profiles has each of them computed once and kept if they
+	 * fit, keeps only those up to a distance, or is left to be computed as the command reads it. The planned matrix
+	 * replaces the previous one, so that the commands that follow do not compute the distances again.
+	 *
+	 * @param options the command-line options used to look up input files
+	 * @param use     how the command uses the matrix, or {@code null} to take the matrix as it is
+	 * @return the existing matrix or a newly loaded one, planned for the command
+	 * @throws MissingInputException if no matrix option is present and no previous matrix exists
+	 * @throws IllegalStateException if the command cannot fit in memory
+	 */
+	public Matrix getMatrix(Options options, MatrixUse use) throws MissingInputException {
+		DistanceScope requiredScope = use != null ? use.requiredDistanceScope() : DistanceScope.Complete.INSTANCE;
 		boolean forceDense = Boolean.parseBoolean(options.remove(Option.FORCE_DENSE));
-		return matrix = IReader.readMatrix(options, matrix, requiredScope, forceDense);
+		int loci = loci();
+		Matrix read = IReader.readMatrix(options, matrix, requiredScope, forceDense,
+				size -> use != null ? use.memory(size, loci) : 0);
+		if (read == matrix && use != null)
+			read = plan(read, use, forceDense, loci);
+		return matrix = read;
+	}
+
+	private Matrix plan(Matrix matrix, MatrixUse use, boolean forceDense, int loci) {
+		int size = matrix.size();
+		long extra = use.memory(size, loci);
+		DistanceScope scope = use.requiredDistanceScope();
+		MatrixStoragePlanner.Storage storage = STORAGE.choose(size, matrix.symmetric(), scope, use.storesDistances(),
+				extra, forceDense, !matrix.stored());
+		if (matrix.stored())
+			return matrix;
+		return switch (storage) {
+			case DENSE -> matrix.store();
+			case THRESHOLD_SPARSE -> matrix.bounded(((DistanceScope.Bounded) scope).maxDistance(), use,
+					Math.max(0, STORAGE.budget() - extra));
+			case ON_DEMAND -> matrix;
+		};
+	}
+
+	private int loci() {
+		return dataset == null || dataset.size() == 0 ? 0 : dataset.profile(0).size();
 	}
 
 	/**
@@ -114,6 +158,16 @@ public final class Context {
 	 * @param value   the matrix to write and store
 	 */
 	public void setMatrix(Options options, Matrix value) {
+		if (!value.stored() && options.get(Option.OUT) != null) {
+			// every distance is read before the file is opened, so that an undefined distance stops PhyloLib before it
+			// writes anything; kept when they fit, so that the commands that follow do not compute them again
+			if (STORAGE.fits(MatrixStoragePlanner.estimateDenseBytes(value.size(), value.symmetric())))
+				value = value.store();
+			else
+				for (int i = 0; i < value.size(); i++)
+					for (int j = 0; j < (value.symmetric() ? i : value.size()); j++)
+						value.distance(i, j);
+		}
 		matrix = value;
 		IWriter.write(options, matrix, Data.MATRIX);
 	}

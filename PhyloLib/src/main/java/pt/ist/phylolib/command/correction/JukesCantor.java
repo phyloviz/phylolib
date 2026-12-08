@@ -48,11 +48,6 @@ public final class JukesCantor extends Correction {
 	}
 
 	@Override
-	protected boolean undefinable() {
-		return true;
-	}
-
-	@Override
 	protected Scale scale() {
 		return Scale.SUBSTITUTIONS;
 	}

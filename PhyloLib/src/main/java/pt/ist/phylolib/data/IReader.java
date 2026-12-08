@@ -78,7 +78,8 @@ public interface IReader<T> {
      * Reads a matrix using an explicit distance scope without overloading the
      * generic reader API with matrix-only state.
      */
-    static Matrix readMatrix(Options options, Matrix previous, DistanceScope requiredScope, boolean forceDense)
+    static Matrix readMatrix(Options options, Matrix previous, DistanceScope requiredScope, boolean forceDense,
+                             java.util.function.IntToLongFunction extra)
             throws MissingInputException {
         String input = options.remove(Data.MATRIX.option());
         if (input != null) {
@@ -87,7 +88,7 @@ public interface IReader<T> {
                 Path path = file.path();
                 Log.info(READ, STARTED, path);
                 try (Stream<String> lines = Files.lines(path)) {
-                    Matrix result = ((MatrixParser) file.processor()).parse(lines, requiredScope, forceDense);
+                    Matrix result = ((MatrixParser) file.processor()).parse(lines, requiredScope, forceDense, extra);
                     if (result != null) {
                         Log.info(READ, FINISHED, path);
                         return result;

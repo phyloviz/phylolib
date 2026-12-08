@@ -6,6 +6,7 @@ import pt.ist.phylolib.data.Context;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.matrix.Centrality;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.MatrixStoragePlanner;
 import pt.ist.phylolib.data.matrix.SchemeDistances;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
@@ -44,6 +45,14 @@ public final class LBR extends Optimization {
 	private static final String WEIGHTS = "lbr: unknown --weights '%s'; use one of %s";
 
 	private Centrality weights;
+
+	/**
+	 * Estimates its own copy of the distances between the distinct profiles, n by n, as numbers of differing loci.
+	 */
+	@Override
+	public long memory(int size, int loci) {
+		return MatrixStoragePlanner.square(size, Double.BYTES);
+	}
 
 	@Override
 	public void init(Context context, Options options) throws MissingInputException {

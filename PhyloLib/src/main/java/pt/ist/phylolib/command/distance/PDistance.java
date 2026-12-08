@@ -28,11 +28,6 @@ public final class PDistance extends Distance {
 	}
 
 	@Override
-	protected boolean undefinable() {
-		return true;
-	}
-
-	@Override
 	protected Scale scale() {
 		return Scale.PROPORTION;
 	}

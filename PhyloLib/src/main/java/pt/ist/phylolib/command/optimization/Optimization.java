@@ -5,6 +5,7 @@ import pt.ist.phylolib.command.ICommand;
 import pt.ist.phylolib.data.Context;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.MatrixUse;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 import pt.ist.phylolib.exception.MissingInputException;
@@ -19,7 +20,7 @@ import java.util.TreeSet;
 /**
  * Responsible for optimizing a {@link Tree phylogenetic tree} into another, using the distances between its profiles.
  */
-public abstract class Optimization implements ICommand<Tree, Tree> {
+public abstract class Optimization implements ICommand<Tree, Tree>, MatrixUse {
 
 	private static final String NOT_IN_MATRIX = "%s needs every node of the tree to be a profile of the matrix, but %s "
 			+ "is not";
@@ -27,9 +28,17 @@ public abstract class Optimization implements ICommand<Tree, Tree> {
 	private Matrix matrix;
 	private Dataset dataset;
 
+	/**
+	 * The optimizations copy the distances they need into their own tables, so they do not need them stored.
+	 */
+	@Override
+	public boolean storesDistances() {
+		return false;
+	}
+
 	@Override
 	public void init(Context context, Options options) throws MissingInputException {
-		matrix = context.getMatrix(options);
+		matrix = context.getMatrix(options, this);
 		try {
 			dataset = context.getDataset(options);
 		} catch (MissingInputException exception) {

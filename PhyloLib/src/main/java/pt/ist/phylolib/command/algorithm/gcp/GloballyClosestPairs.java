@@ -5,6 +5,7 @@ import pt.ist.phylolib.command.algorithm.Algorithm;
 import pt.ist.phylolib.command.algorithm.ClusterOrder;
 import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.MatrixStoragePlanner;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 
@@ -25,6 +26,25 @@ public abstract class GloballyClosestPairs extends Algorithm {
   private int[] live;         // the clusters not yet joined, in that order
   private int active;
   private Heap edges;
+
+  /**
+   * The globally closest pairs copy the distances into their own table, reading each pair as they do, so they do not
+   * need them stored.
+   */
+  @Override
+  public boolean storesDistances() {
+    return false;
+  }
+
+  /**
+   * Estimates its own table of distances, n by n, and its queue of pairs: the (n - 1)^2 pairs it ever holds, each with
+   * two profiles, a distance and a place in the queue.
+   */
+  @Override
+  public long memory(int size, int loci) {
+    return MatrixStoragePlanner.add(MatrixStoragePlanner.square(size, Double.BYTES),
+        MatrixStoragePlanner.square(Math.max(size - 1, 0), 4 + 4 + 8 + 4));
+  }
 
   @Override
   public List<String> warnings(Matrix matrix) {
@@ -189,7 +209,8 @@ public abstract class GloballyClosestPairs extends Algorithm {
     private int count;
 
     private Heap(int profiles) {
-      int capacity = Math.max(16, profiles * (profiles - 1) / 2 + profiles);
+      // every pair at the start, n(n - 1)/2, and one per cluster left at each join, (n - 1)(n - 2)/2: (n - 1)^2
+      int capacity = (int) Math.min(Integer.MAX_VALUE - 8, Math.max(16L, (long) (profiles - 1) * (profiles - 1)));
       from = new int[capacity];
       to = new int[capacity];
       distance = new double[capacity];

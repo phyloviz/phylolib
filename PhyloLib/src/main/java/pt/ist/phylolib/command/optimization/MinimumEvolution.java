@@ -3,6 +3,7 @@ package pt.ist.phylolib.command.optimization;
 import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.MatrixStoragePlanner;
 import pt.ist.phylolib.data.tree.Tree;
 
 /**
@@ -17,6 +18,17 @@ abstract class MinimumEvolution extends Optimization {
 
 	/** The stack for the recursions of FastME's algorithms, which go as deep as the tree. */
 	private static final long STACK = 1L << 30;
+
+	/**
+	 * Estimates its own copy of the distances, n by n, and the tables of balanced minimum evolution over the 2n - 2
+	 * nodes of the tree, as FastME's: one of averages for NNI, and three for SPR, which also keeps two of swap values.
+	 */
+	@Override
+	public final long memory(int size, int loci) {
+		long tables = MatrixStoragePlanner.square(2L * size, Double.BYTES);
+		long own = spr() ? MatrixStoragePlanner.add(tables, MatrixStoragePlanner.add(tables, tables)) : tables;
+		return MatrixStoragePlanner.add(MatrixStoragePlanner.square(size, Double.BYTES), own);
+	}
 
 	@Override
 	protected final boolean nodesAreProfiles() {

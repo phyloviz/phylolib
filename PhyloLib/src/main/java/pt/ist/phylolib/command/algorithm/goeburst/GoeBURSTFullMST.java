@@ -3,6 +3,7 @@ package pt.ist.phylolib.command.algorithm.goeburst;
 import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.command.algorithm.Algorithm;
 import pt.ist.phylolib.data.matrix.DistanceScope;
+import pt.ist.phylolib.data.matrix.MatrixStoragePlanner;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.matrix.Scale;
 import pt.ist.phylolib.data.tree.Edge;
@@ -28,6 +29,24 @@ public final class GoeBURSTFullMST extends Algorithm {
     @Override
     public DistanceScope requiredDistanceScope() {
         return DistanceScope.Complete.INSTANCE;
+    }
+
+    /**
+     * The goeBURST Full MST reads every distance a few times and in order, and keeps only one candidate link per
+     * profile, so it runs without the distances stored, computing them as it reads them, when they do not fit.
+     */
+    @Override
+    public boolean storesDistances() {
+        return false;
+    }
+
+    /**
+     * Estimates the counts of variants at every level, up to the number of loci, and the tables of one entry per
+     * profile.
+     */
+    @Override
+    public long memory(int size, int loci) {
+        return MatrixStoragePlanner.add(4L * size * Math.max(loci, 0), 64L * size);
     }
 
     @Override

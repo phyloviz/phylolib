@@ -1,6 +1,7 @@
 package pt.ist.phylolib.command.correction;
 
 import pt.ist.phylolib.command.ICommand;
+import pt.ist.phylolib.data.matrix.DistanceScope;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.matrix.MatrixKind;
 import pt.ist.phylolib.data.matrix.Scale;
@@ -11,36 +12,35 @@ import pt.ist.phylolib.exception.UndefinedDistanceException;
  */
 public abstract class Correction implements ICommand<Matrix, Matrix> {
 
+	/**
+	 * Corrects every distance of the matrix. A matrix whose distances are kept in memory gives one whose corrected
+	 * distances are kept too, each corrected once; a matrix whose distances are computed when they are read gives one
+	 * whose distances are corrected when they are read, so that the command that reads them decides what to keep. A
+	 * correction that is undefined for a distance throws an {@link UndefinedDistanceException} naming the pair of
+	 * profiles; every command reads all the distances it needs before writing any output.
+	 *
+	 * @param matrix the matrix
+	 * @return the matrix of the corrected distances
+	 * @throws UndefinedDistanceException if the matrix is kept in memory and the correction is undefined for one of
+	 *                                    its distances
+	 */
 	@Override
 	public final Matrix process(Matrix matrix) {
-		if (undefinable())
-			check(matrix);
-		return matrix.correct(this::correct).describedAs(new MatrixKind(scale(), matrix.kind().origin()));
+		if (!(matrix.distanceScope() instanceof DistanceScope.Complete))
+			throw new UnsupportedOperationException("Distance correction requires complete pairwise matrix coverage.");
+		Matrix corrected = new Matrix(matrix.symmetric(), matrix.ids(), (i, j) -> correct(matrix, i, j));
+		return (matrix.stored() ? corrected.store() : corrected)
+				.describedAs(new MatrixKind(scale(), matrix.kind().origin()));
 	}
 
-	/**
-	 * Checks whether this correction can be undefined for a distance, throwing an
-	 * {@link UndefinedDistanceException} for it. If so, every distance is corrected once
-	 * before the matrix is returned, so that PhyloLib stops before writing any output.
-	 * <p>
-	 * By default, a correction is always defined.
-	 *
-	 * @return whether this correction can be undefined for a distance
-	 */
-	protected boolean undefinable() {
-		return false;
-	}
-
-	private void check(Matrix matrix) {
-		for (int i = 0; i < matrix.size(); i++)
-			for (int j = matrix.symmetric() ? i + 1 : 0; j < matrix.size(); j++)
-				if (i != j)
-					try {
-						correct(matrix.distance(i, j));
-					} catch (UndefinedDistanceException exception) {
-						throw new UndefinedDistanceException(String.format("%s (profiles %s and %s)",
-								exception.getMessage(), id(matrix, i), id(matrix, j)));
-					}
+	private double correct(Matrix matrix, int i, int j) {
+		try {
+			return correct(matrix.distance(i, j));
+		} catch (UndefinedDistanceException exception) {
+			// the lower-numbered profile first, as when every pair is checked in order
+			throw new UndefinedDistanceException(String.format("%s (profiles %s and %s)",
+					exception.getMessage(), id(matrix, Math.min(i, j)), id(matrix, Math.max(i, j))));
+		}
 	}
 
 	private static String id(Matrix matrix, int i) {

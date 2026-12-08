@@ -66,11 +66,6 @@ public final class Kimura extends Distance {
 	}
 
 	@Override
-	protected boolean undefinable() {
-		return true;
-	}
-
-	@Override
 	protected Scale scale() {
 		return Scale.SUBSTITUTIONS;
 	}

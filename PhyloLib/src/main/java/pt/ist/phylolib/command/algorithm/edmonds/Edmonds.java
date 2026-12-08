@@ -7,6 +7,7 @@ import pt.ist.phylolib.data.Context;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.matrix.Centrality;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.MatrixStoragePlanner;
 import pt.ist.phylolib.data.matrix.SchemeDistances;
 import pt.ist.phylolib.data.matrix.Scale;
 import pt.ist.phylolib.data.tree.Edge;
@@ -48,9 +49,13 @@ public final class Edmonds extends Algorithm {
 	private static final String TIEBREAK = "edmonds: unknown --tiebreak '%s'; use one of %s";
 	private static final String UNKNOWN_SCALE = "edmonds: the scale of the matrix is unknown, so --tiebreak and "
 			+ "--shortcut read its values as numbers of differing loci";
+	/** The bytes of the objects kept for each ordered pair of profiles, measured. */
+	private static final long PAIR_BYTES = 200;
+
 	private static final int NONE = -2;
 	private static final int AUTO = -1;
 
+	private boolean preparesForPlan;
 	private Centrality tiebreak;
 	private int shortcut = NONE;
 	private Dataset dataset;
@@ -83,6 +88,36 @@ public final class Edmonds extends Algorithm {
 	@Override
 	public List<String> warnings(Matrix matrix) {
 		return prepares() && matrix.kind().scale() == Scale.UNKNOWN ? List.of(UNKNOWN_SCALE) : List.of();
+	}
+
+	/**
+	 * Edmonds' algorithm copies the distances into its own tables and queues, reading each pair as it does, so it does
+	 * not need them stored.
+	 */
+	@Override
+	public boolean storesDistances() {
+		return false;
+	}
+
+	/**
+	 * Notes, before the matrix is planned, whether the distances are prepared as MSTree V2 does, which changes the
+	 * memory needed; the options are read again, and checked, when this algorithm is initialized.
+	 */
+	@Override
+	public void configureRequiredDistanceScope(Options options) {
+		preparesForPlan = options.get(Option.TIEBREAK) != null || options.get(Option.SHORTCUT) != null;
+	}
+
+	/**
+	 * Estimates the memory besides the matrix. Exact Edmonds keeps, for every ordered pair of profiles, an edge in a
+	 * queue with its node. Prepared as MSTree V2 does, the distances are copied, n by n, a few times, and the queues
+	 * hold the pairs of the distinct profiles left after the shortcuts only, which are not known before the distances
+	 * are read and are not counted.
+	 */
+	@Override
+	public long memory(int size, int loci) {
+		return preparesForPlan ? MatrixStoragePlanner.square(size, 3L * Double.BYTES)
+				: MatrixStoragePlanner.square(size, PAIR_BYTES);
 	}
 
 	@Override

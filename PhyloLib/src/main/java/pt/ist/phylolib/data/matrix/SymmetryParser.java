@@ -41,7 +41,8 @@ public abstract class SymmetryParser extends MatrixParser {
     }
 
     @Override
-    public final Matrix parse(Stream<String> data, DistanceScope requiredScope, boolean forceDense) {
+    public final Matrix parse(Stream<String> data, DistanceScope requiredScope, boolean forceDense,
+                              java.util.function.IntToLongFunction extra) {
         Iterator<String> iterator = data.iterator();
         String start;
 
@@ -54,13 +55,16 @@ public abstract class SymmetryParser extends MatrixParser {
             return null;
 
         String[] ids = new String[size];
-        return switch (storagePlanner().choose(size, symmetric(), requiredScope, forceDense)) {
+        // a matrix read from a file cannot be computed again: it is kept whole, or only up to a bounded scope
+        return switch (storagePlanner().choose(size, symmetric(), requiredScope, true, extra.applyAsLong(size),
+                forceDense, false)) {
             case DENSE -> parseDense(iterator, size, ids);
             case THRESHOLD_SPARSE -> {
                 if (!(requiredScope instanceof DistanceScope.Bounded bounded))
                     throw new IllegalStateException("Threshold sparse storage requires a bounded distance scope.");
                 yield parseThresholdSparse(iterator, size, ids, bounded.maxDistance());
             }
+            case ON_DEMAND -> throw new IllegalStateException("A matrix read from a file cannot be computed again.");
         };
     }
 

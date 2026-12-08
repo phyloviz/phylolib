@@ -91,34 +91,82 @@ public class Matrix {
     }
 
     /**
-     * Gets a distance matrix corrected according to the given correction formula.
+     * Tells whether the distances of this matrix are kept in memory, or are computed each time they are read, as when
+     * they come from the profiles and did not fit in memory.
      *
-     * @param correction the correction formula to apply to each phylogenetic
-     *                   distance of this matrix
-     * @return a new distance matrix with the phylogenetic distances of this matrix
-     * corrected
+     * @return {@code true} if the distances are kept in memory
      */
-    public Matrix correct(ICorrection correction) {
-        if (!(distanceScope instanceof DistanceScope.Complete))
-            throw new UnsupportedOperationException("Distance correction requires complete pairwise matrix coverage.");
-        // If matrix is lazy (distances is null), no change needed
+    public boolean stored() {
+        return distance == null;
+    }
 
-        if (distance != null) {
-            return new Matrix(symmetric, ids, (i, j) -> correction.get(distance.get(i, j)));
+    /**
+     * Gets this matrix with every distance kept in memory, computing each of them once, by rows and in the order in
+     * which they are read, so that the values are exactly those read before. A matrix whose distances are already kept
+     * in memory is returned as it is.
+     *
+     * @return a matrix with the same distances, kept in memory
+     */
+    public Matrix store() {
+        if (stored())
+            return this;
+        int size = size();
+        double[][] values = new double[size][];
+        for (int i = 0; i < size; i++) {
+            int columns = symmetric ? i : size;
+            values[i] = new double[columns];
+            for (int j = 0; j < columns; j++)
+                if (i != j)
+                    values[i][j] = distance.get(i, j);
         }
+        return new Matrix(symmetric, ids, values, distanceScope).describedAs(kind);
+    }
 
-        // If matrix is eager (primitive array), we must construct a new primitive array
-        double[][] newDistances = new double[distances.length][];
-
-        for (int i = 0; i < distances.length; i++) {
-            if (distances[i] != null) {
-                newDistances[i] = new double[distances[i].length];
-                for (int j = 0; j < distances[i].length; j++) {
-                    newDistances[i][j] = correction.get(distances[i][j]);
+    /**
+     * Gets this matrix with only the distances up to the given one kept in memory, computing each distance once; the
+     * others are read as infinite, as when a matrix with a bounded scope is read from a file. Every distance below the
+     * diagonal, kept or not, is given to the check.
+     *
+     * @param threshold the largest distance kept
+     * @param check     checks each distance computed
+     * @param budget    the number of bytes the distances kept may take
+     * @return a matrix with the distances up to the threshold
+     * @throws IllegalStateException if the distances kept do not fit in the budget
+     */
+    public Matrix bounded(double threshold, MatrixUse check, long budget) {
+        if (!stored()) {
+            int size = size();
+            int[][] columns = new int[size][];
+            double[][] values = new double[size][];
+            int[] keptColumns = new int[size];
+            double[] keptValues = new double[size];
+            long bytes = 0;
+            for (int i = 0; i < size; i++) {
+                int count = 0;
+                int row = symmetric ? i : size;
+                for (int j = 0; j < row; j++) {
+                    double value = i == j ? 0 : distance.get(i, j);
+                    if (j < i)
+                        check.check(ids, i, j, value);
+                    if (value <= threshold) {
+                        keptColumns[count] = j;
+                        keptValues[count] = value;
+                        count++;
+                    }
                 }
+                columns[i] = java.util.Arrays.copyOf(keptColumns, count);
+                values[i] = java.util.Arrays.copyOf(keptValues, count);
+                bytes += 32 + 12L * count;
+                if (bytes > budget)
+                    throw new IllegalStateException(String.format(java.util.Locale.ROOT, "Not enough memory: the "
+                            + "pairs of profiles at most %s apart need more than %s, the budget, %d%% of the maximum "
+                            + "Java heap. Run Java with a larger maximum heap, as in java -Xmx16g -jar ..., or use a "
+                            + "smaller level.", threshold, MatrixStoragePlanner.format(budget),
+                            Math.round(MatrixStoragePlanner.HEAP_FRACTION * 100)));
             }
+            return new ThresholdSparseMatrix(symmetric, ids, columns, values, threshold).describedAs(kind);
         }
-        return new Matrix(symmetric, ids, newDistances);
+        return this;
     }
 
     /**
@@ -138,19 +186,5 @@ public class Matrix {
 
     }
 
-    /**
-     * Represents a correction formula for a phylogenetic distance.
-     */
-    public interface ICorrection {
-
-        /**
-         * Corrects the given phylogenetic distance.
-         *
-         * @param distance the phylogenetic distance to correct
-         * @return the value resultant from correcting the phylogenetic distance
-         */
-        double get(double distance);
-
-    }
 
 }

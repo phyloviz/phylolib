@@ -5,6 +5,7 @@ import pt.ist.phylolib.command.algorithm.Algorithm;
 import pt.ist.phylolib.command.algorithm.ClusterOrder;
 import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.MatrixStoragePlanner;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 
@@ -24,6 +25,23 @@ public abstract class NeighbourJoining extends Algorithm {
 	private int[] rank;           // by cluster id: its position in the order in which clusters are visited
 	private int[] live;           // the clusters not yet joined, in the order in which they are visited
 	private int active;
+
+	/**
+	 * Neighbour joining copies the distances into its own table, reading each pair as it does, so it does not need them
+	 * stored.
+	 */
+	@Override
+	public boolean storesDistances() {
+		return false;
+	}
+
+	/**
+	 * Estimates its own table of distances, n by n.
+	 */
+	@Override
+	public long memory(int size, int loci) {
+		return MatrixStoragePlanner.square(size, Double.BYTES);
+	}
 
 	@Override
 	public List<String> warnings(Matrix matrix) {
