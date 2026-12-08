@@ -87,7 +87,9 @@ public abstract class NeighbourJoining extends Algorithm {
 		for (int i = 0; i < size; i++) {
 			Cluster ci = clusters[i];
 			for (int j = i + 1; j < size; j++) {
-				double distance = Math.min(matrix.distance(i, j), matrix.distance(j, i));
+				// a symmetric matrix has one distance per pair, read once; an asymmetric one, the smaller of the two
+				double distance = matrix.symmetric() ? matrix.distance(i, j)
+						: Math.min(matrix.distance(i, j), matrix.distance(j, i));
 				distances[i][j] = distances[j][i] = distance;
 				ci.sum += distance;
 				clusters[j].sum += distance;

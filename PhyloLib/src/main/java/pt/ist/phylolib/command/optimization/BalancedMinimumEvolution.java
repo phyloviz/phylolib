@@ -85,7 +85,9 @@ final class BalancedMinimumEvolution {
 		double[][] d = new double[n][n];
 		for (int i = 0; i < n; i++)
 			for (int j = 0; j < n; j++)
-				d[i][j] = i == j ? 0 : matrix.distance(i, j);
+				if (i != j)
+					// a symmetric matrix has one distance per pair, read once
+					d[i][j] = matrix.symmetric() && j < i ? d[j][i] : matrix.distance(i, j);
 		Map<Integer, Map<Integer, Double>> adjacency = new HashMap<>();
 		tree.edges().forEach(e -> link(adjacency, e.from(), e.to(), e.distance()));
 		for (Integer v : new ArrayList<>(adjacency.keySet())) {
