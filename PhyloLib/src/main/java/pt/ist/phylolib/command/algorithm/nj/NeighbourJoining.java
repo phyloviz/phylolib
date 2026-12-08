@@ -20,7 +20,8 @@ public abstract class NeighbourJoining extends Algorithm {
 	private Cluster[] clusters;   // by cluster id; null once joined
 	private int[] slot;           // by cluster id: its row in distances
 	private double[][] distances; // by slot, both ways
-	private int[] order;          // every cluster id, in the order in which they are visited
+	private int[] rank;           // by cluster id: its position in the order in which clusters are visited
+	private int[] live;           // the clusters not yet joined, in the order in which they are visited
 	private int active;
 
 	@Override
@@ -50,7 +51,15 @@ public abstract class NeighbourJoining extends Algorithm {
 		clusters = new Cluster[ids];
 		slot = new int[ids];
 		distances = new double[size][size];
-		order = order(size, ids);
+		int[] order = order(size, ids);
+		rank = new int[ids];
+		for (int k = 0; k < ids; k++)
+			rank[order[k]] = k;
+		live = new int[size];
+		int filled = 0;
+		for (int id : order)
+			if (id < size)
+				live[filled++] = id;
 		active = size;
 		for (int i = 0; i < size; i++) {
 			clusters[i] = new Cluster(1);
@@ -104,6 +113,23 @@ public abstract class NeighbourJoining extends Algorithm {
 		return ids;
 	}
 
+	private void remove(int id) {
+		int at = 0;
+		while (live[at] != id)
+			at++;
+		System.arraycopy(live, at + 1, live, at, active - at - 1);
+		active--;
+	}
+
+	private void insert(int id) {
+		int at = active;
+		while (at > 0 && rank[live[at - 1]] > rank[id])
+			at--;
+		System.arraycopy(live, at, live, at + 1, active - at);
+		live[at] = id;
+		active++;
+	}
+
 	private double distance(int i, int j) {
 		return distances[slot[i]][slot[j]];
 	}
@@ -113,17 +139,15 @@ public abstract class NeighbourJoining extends Algorithm {
 		int[] min = null;
 		double value = 0;
 		int r = active - 2;
-		for (int i : order) {
+		for (int a = 0; a < active; a++) {
+			int i = live[a];
 			Cluster ci = clusters[i];
-			if (ci == null)
-				continue;
 			double[] row = distances[slot[i]];
-			for (int j : order) {
+			for (int b = 0; b < active; b++) {
+				int j = live[b];
 				if (j <= i)
 					continue;
 				Cluster cj = clusters[j];
-				if (cj == null)
-					continue;
 				double current = r * row[slot[j]] - ci.sum - cj.sum;
 				if (min == null || value > current) {
 					if (min == null)
@@ -144,7 +168,8 @@ public abstract class NeighbourJoining extends Algorithm {
 		Cluster cj = clusters[j];
 		clusters[i] = null;
 		clusters[j] = null;
-		active -= 2;
+		remove(i);
+		remove(j);
 		double ij = distance(i, j);
 		double iu = branch(i, j, ij);
 		double ju = ij - iu;
@@ -165,11 +190,10 @@ public abstract class NeighbourJoining extends Algorithm {
 		double weights = 0;
 		double[] rowI = distances[slot[i]];
 		double[] rowJ = distances[slot[j]];
-		for (int k : order) {
-			Cluster ck = clusters[k];
-			if (ck == null)
-				continue;
-			difference += weight(ck) * (rowI[slot[k]] - rowJ[slot[k]]);
+		for (int c = 0; c < active; c++) {
+			Cluster ck = clusters[live[c]];
+			int k = slot[live[c]];
+			difference += weight(ck) * (rowI[k] - rowJ[k]);
 			weights += weight(ck);
 		}
 		return ij / 2 + difference / (2 * weights);
@@ -192,10 +216,9 @@ public abstract class NeighbourJoining extends Algorithm {
 		int row = slot[i];
 		double[] rowI = distances[row];
 		double[] rowJ = distances[slot[j]];
-		for (int k : order) {
+		for (int c = 0; c < active; c++) {
+			int k = live[c];
 			Cluster ck = clusters[k];
-			if (ck == null)
-				continue;
 			int s = slot[k];
 			double ik = rowI[s];
 			double jk = rowJ[s];
@@ -206,7 +229,7 @@ public abstract class NeighbourJoining extends Algorithm {
 		}
 		slot[u] = row;
 		clusters[u] = cu;
-		active++;
+		insert(u);
 	}
 
 	private double dissimilarity(Cluster ci, Cluster cj, double iu, double ju, double ik, double jk) {
@@ -234,15 +257,8 @@ public abstract class NeighbourJoining extends Algorithm {
 	protected abstract double length(double distance);
 
 	private void finish(Tree tree) {
-		int i = -1;
-		int j = -1;
-		for (int k : order)
-			if (clusters[k] != null) {
-				if (i < 0)
-					i = k;
-				else if (j < 0)
-					j = k;
-			}
+		int i = live[0];
+		int j = live[1];
 		Cluster ci = clusters[i];
 		Cluster cj = clusters[j];
 		tree.add(new Edge(i, j, distance(i, j) - ci.excess - cj.excess));
