@@ -39,11 +39,11 @@ Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
     phylolib cluster (bounds) [options]
-    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
+    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
-    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
+    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
 
 Options:
     -o=<file>      --out=<file>       Where to write the result of the command it is given to, as <format>:<location>, with format (asymmetric|symmetric) for a matrix, (newick|nexus) for a tree or (tsv) for clusters
@@ -175,6 +175,12 @@ phylolib distance pairdelete --dataset=ml:profiles.tsv --out=symmetric:pairdelet
 phylolib distance kimura --dataset=fasta:alignment.fasta : algorithm saitounei --out=newick:nj.nwk
 ```
 
+Or compute p-distances, correct them with Jukes and Cantor's model, and join neighbours without weighting:
+
+```
+phylolib distance pdistance --dataset=fasta:alignment.fasta : correction jukescantor : algorithm unj --out=newick:unj.nwk
+```
+
 **A tree from an existing matrix.** Skip the distance step and read the matrix instead:
 
 ```
@@ -276,6 +282,26 @@ Each step follows the corresponding function of GrapeTree's `grapetree/module/MS
 its internal lengths and its single-precision arithmetic, and the whole pipeline gives the same tree as GrapeTree with
 its Edmonds program on simulated datasets with missing calls and repeated profiles. Without that program GrapeTree
 falls back to another implementation, which can give a different tree.
+
+### Aligned sequences
+
+`--dataset=fasta:<file>` reads aligned nucleotide sequences, in upper or lower case. `A`, `C`, `G` and `T` are bases; a
+gap (`-`), `N`, `?` and the IUPAC codes for two or more bases (`R Y S W K M B D H V`) are missing sites, and the number
+of ambiguous bases read as missing is logged. Any other character, such as `X` or a digit, makes the whole sequence
+invalid, and it is left out with a warning.
+
+The distances for sequences compare only the sites called in both sequences (pairwise deletion):
+
+| Command | What it computes | Same values as |
+|---|---|---|
+| `distance pdistance` | The proportion of differing sites, from 0 to 1. Works for allelic profiles too, as the proportion of differing loci. | scikit-bio `pdist`; FastME `-dp` |
+| `distance pdistance : correction jukescantor` | The Jukes and Cantor (1969) estimate of substitutions per site, `−¾ ln(1 − 4p/3)`. | scikit-bio `jc69`; FastME `-dJ` |
+| `distance kimura` | The Kimura (1980) two-parameter estimate, `−½ ln(1 − 2P − Q) − ¼ ln(1 − 2Q)`, with P and Q the proportions of transitions and transversions. | scikit-bio `k2p`; FastME `-dK` |
+
+These estimates are undefined for a pair with no site called in both, or too divergent for the model (`p ≥ 3/4` for
+Jukes and Cantor, `1 − 2P − Q ≤ 0` or `1 − 2Q ≤ 0` for Kimura). PhyloLib then stops with an error that names the pair,
+before writing any output. Other tools differ here: scikit-bio gives `NaN`, and FastME writes 5.0. To go on, remove
+one of the two sequences, or use `pdistance`, which is always defined when the pair shares a site.
 
 ### Neighbour joining and hierarchical clustering
 

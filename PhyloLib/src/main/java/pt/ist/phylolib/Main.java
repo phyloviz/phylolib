@@ -5,6 +5,7 @@ import pt.ist.phylolib.cli.Command;
 import pt.ist.phylolib.command.ICommand;
 import pt.ist.phylolib.data.Context;
 import pt.ist.phylolib.exception.ArgumentException;
+import pt.ist.phylolib.exception.UndefinedDistanceException;
 import pt.ist.phylolib.logging.Log;
 
 import java.io.InputStream;
@@ -39,7 +40,7 @@ public class Main {
 					System.out.flush();
 				}
 			return 0;
-		} catch (ArgumentException exception) {
+		} catch (ArgumentException | UndefinedDistanceException exception) {
 			Log.error(exception.getMessage());
 		} catch (Exception exception) {
 			Log.exception(exception);

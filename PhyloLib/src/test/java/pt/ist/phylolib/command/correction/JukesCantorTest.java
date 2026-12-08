@@ -1,5 +1,6 @@
 package pt.ist.phylolib.command.correction;
 
+import pt.ist.phylolib.exception.UndefinedDistanceException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -25,7 +26,7 @@ public class JukesCantorTest {
 		return new Object[][] { { 0.75 }, { 0.76 }, { 1 }, { 3 }, { -0.1 }, { Double.NaN } };
 	}
 
-	@Test(dataProvider = "undefined", expectedExceptions = IllegalArgumentException.class)
+	@Test(dataProvider = "undefined", expectedExceptions = UndefinedDistanceException.class)
 	public void correct_Undefined_Fails(double distance) {
 		new JukesCantor().correct(distance);
 	}

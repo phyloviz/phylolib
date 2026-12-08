@@ -4,6 +4,7 @@ import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.matrix.Scale;
+import pt.ist.phylolib.exception.UndefinedDistanceException;
 
 import java.util.List;
 
@@ -25,6 +26,11 @@ public final class JukesCantor extends Correction {
 	}
 
 	@Override
+	protected boolean undefinable() {
+		return true;
+	}
+
+	@Override
 	protected Scale scale() {
 		return Scale.SUBSTITUTIONS;
 	}
@@ -33,7 +39,7 @@ public final class JukesCantor extends Correction {
 	protected double correct(double distance) {
 		// -3/4 · ln(1 - 4/3 · p) is only defined for 0 ≤ p < 3/4
 		if (!(distance >= 0 && distance < 0.75))
-			throw new IllegalArgumentException(String.format(UNDEFINED, distance));
+			throw new UndefinedDistanceException(String.format(UNDEFINED, distance));
 		return -3.0 / 4.0 * Math.log(1 - 4.0 / 3.0 * distance);
 	}
 

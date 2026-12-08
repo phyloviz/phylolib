@@ -4,11 +4,11 @@ Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
     phylolib cluster (bounds) [options]
-    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
+    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
-    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
+    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
 
 Options:
     -o=<file>      --out=<file>       Where to write the result of the command it is given to, as <format>:<location>, with format (asymmetric|symmetric) for a matrix, (newick|nexus) for a tree or (tsv) for clusters

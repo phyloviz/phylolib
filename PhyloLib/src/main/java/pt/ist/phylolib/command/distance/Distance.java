@@ -6,6 +6,7 @@ import pt.ist.phylolib.data.dataset.Profile;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.matrix.MatrixKind;
 import pt.ist.phylolib.data.matrix.Scale;
+import pt.ist.phylolib.exception.UndefinedDistanceException;
 
 /**
  * Responsible for calculating a {@link Matrix distance matrix} from a {@link Dataset phylogenetic dataset}.
@@ -15,8 +16,30 @@ public abstract class Distance implements ICommand<Dataset, Matrix> {
 	@Override
 	public final Matrix process(Dataset dataset) {
 		prepare(dataset);
+		if (undefinable())
+			check(dataset);
 		return new Matrix(symmetric(), dataset.ids(), (i, j) -> distance(dataset.profile(i), dataset.profile(j)))
 				.describedAs(new MatrixKind(scale(), dataset.origin()));
+	}
+
+	/**
+	 * Checks whether this distance can be undefined for a pair of profiles, throwing an
+	 * {@link UndefinedDistanceException} for it. If so, every pair is computed once before the matrix is returned, so
+	 * that PhyloLib stops before writing any output; the matrix is still computed lazily afterwards.
+	 * <p>
+	 * By default, a distance is always defined.
+	 *
+	 * @return whether this distance can be undefined for a pair of profiles
+	 */
+	protected boolean undefinable() {
+		return false;
+	}
+
+	private void check(Dataset dataset) {
+		for (int i = 0; i < dataset.size(); i++)
+			for (int j = symmetric() ? i + 1 : 0; j < dataset.size(); j++)
+				if (i != j)
+					distance(dataset.profile(i), dataset.profile(j));
 	}
 
 	/**

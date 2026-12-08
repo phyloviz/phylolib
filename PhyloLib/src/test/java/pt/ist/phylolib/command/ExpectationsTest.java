@@ -66,7 +66,9 @@ public class ExpectationsTest {
 
 	@Test
 	public void process_Correction_RecordsSubstitutionsAndKeepsOrigin() {
-		Matrix proportions = new Asymmetric().process(dataset(Origin.SEQUENCE));
+		// proportions below 3/4, where jukescantor is defined
+		Matrix proportions = new Matrix(true, new String[] { "1", "2" }, new double[][] { { 0 }, { 0.25, 0 } })
+				.describedAs(new MatrixKind(Scale.PROPORTION, Origin.SEQUENCE));
 
 		assertEquals(new JukesCantor().process(proportions).kind(), new MatrixKind(Scale.SUBSTITUTIONS, Origin.SEQUENCE));
 	}
