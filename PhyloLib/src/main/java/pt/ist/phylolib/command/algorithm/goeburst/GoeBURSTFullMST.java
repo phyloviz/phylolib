@@ -46,7 +46,8 @@ public final class GoeBURSTFullMST extends Algorithm {
      */
     @Override
     public long memory(int size, int loci) {
-        return MatrixStoragePlanner.add(4L * size * Math.max(loci, 0), 64L * size);
+        // the counts grow by a quarter at a time, so they may take a quarter more than the greatest level
+        return MatrixStoragePlanner.add(5L * size * Math.max(loci, 0), 64L * size);
     }
 
     @Override
@@ -61,8 +62,7 @@ public final class GoeBURSTFullMST extends Algorithm {
 
         int size = matrix.size();
         String[] ids = matrix.ids();
-        int maxLevel = validateDistances(matrix);
-        int[][] lv = calculateLVs(matrix, maxLevel);
+        int[][] lv = locusVariants(matrix);
 
         // Matrix input does not retain profile frequencies. Equal frequency is
         // the deterministic, explicitly documented matrix-only interpretation.
@@ -125,22 +125,28 @@ public final class GoeBURSTFullMST extends Algorithm {
     }
 
     /**
-     * Returns the greatest observed positive LV level. Distinct matrix rows
-     * may represent identical profiles, so an off-diagonal distance of zero is
-     * valid but belongs to no positive-LV bucket. For a valid complete integral
-     * matrix, buckets above this level would be zero for every vertex and are
-     * therefore comparator-equivalent to knowing the biological locus count.
+     * Checks every distance and counts the locus variants of each profile, the profiles at each positive LV level,
+     * in one pass over the pairs, so that distances computed as they are read are computed once here. The counts go
+     * up to the greatest
+     * observed level: distinct matrix rows may represent identical profiles, so an off-diagonal distance of zero is
+     * valid but belongs to no positive-LV bucket, and for a valid complete integral matrix, buckets above the greatest
+     * observed level would be zero for every vertex and are therefore comparator-equivalent to knowing the
+     * biological locus count. The table grows as greater levels are found, and is cut to the greatest at the end.
+     *
+     * @throws IllegalArgumentException at the first invalid distance, in the order of the pairs
      */
-    private int validateDistances(Matrix matrix) {
-        int maxLevel = 0;
-        for (int i = 0; i < matrix.size(); i++) {
+    private int[][] locusVariants(Matrix matrix) {
+        int size = matrix.size();
+        for (int i = 0; i < size; i++) {
             double value = matrix.distance(i, i);
             if (value != 0) {
                 throw new IllegalArgumentException(PREFIX + "zero diagonal distances; invalid value " + value
                         + " for '" + matrix.ids()[i] + "'.");
             }
         }
-        for (int i = 1; i < matrix.size(); i++) {
+        int maxLevel = 0;
+        int[][] lv = new int[size][0];
+        for (int i = 1; i < size; i++) {
             for (int j = 0; j < i; j++) {
                 double value = matrix.distance(i, j);
                 if (!Double.isFinite(value) || value < 0 || value != Math.rint(value)
@@ -149,25 +155,31 @@ public final class GoeBURSTFullMST extends Algorithm {
                             + "finite, non-negative, integral off-diagonal LV distances; invalid value "
                             + value + " between '" + matrix.ids()[i] + "' and '" + matrix.ids()[j] + "'.");
                 }
-                maxLevel = Math.max(maxLevel, (int) value);
-            }
-        }
-        return maxLevel;
-    }
-
-    private int[][] calculateLVs(Matrix matrix, int maxLevel) {
-        int size = matrix.size();
-        int[][] lv = new int[size][maxLevel];
-        for (int i = 1; i < size; i++) {
-            for (int j = 0; j < i; j++) {
-                int distance = (int) matrix.distance(i, j);
+                int distance = (int) value;
                 if (distance == 0)
                     continue;
+                if (distance > lv[0].length)
+                    lv = grow(lv, distance);
+                maxLevel = Math.max(maxLevel, distance);
                 int level = distance - 1;
                 lv[i][level]++;
                 lv[j][level]++;
             }
         }
+        if (lv.length > 0 && lv[0].length != maxLevel)
+            for (int i = 0; i < size; i++)
+                lv[i] = Arrays.copyOf(lv[i], maxLevel);
+        return lv;
+    }
+
+    /**
+     * Widens every row of the counts to hold the given level, by at least a quarter, so that they are widened only a
+     * few times (about 30 times for 3000 loci) and take at most a quarter more than the greatest level.
+     */
+    private static int[][] grow(int[][] lv, int level) {
+        int width = (int) Math.min(Integer.MAX_VALUE - 8, Math.max(level, lv[0].length + lv[0].length / 4L + 1));
+        for (int i = 0; i < lv.length; i++)
+            lv[i] = Arrays.copyOf(lv[i], width);
         return lv;
     }
 
