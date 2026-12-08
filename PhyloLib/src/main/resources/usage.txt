@@ -4,11 +4,11 @@ Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
     phylolib cluster (bounds) [options]
-    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
+    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura|f81|f84|tn93|logdet) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr|nni|spr) [options]
-    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
+    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura|f81|f84|tn93|logdet) [options]
 
 Options:
     -o=<file>      --out=<file>       Where to write the result of the command it is given to, as <format>:<location>, with format (asymmetric|symmetric) for a matrix, (newick|nexus) for a tree or (tsv) for clusters
@@ -23,3 +23,4 @@ Options:
                    --shortcut=<n>     edmonds: first attaches each profile to a more central profile at most n loci away, as GrapeTree's MSTree V2; auto is 2, 5, 10 or 20 by number of profiles
                    --weights=<name>   lbr: ranks the profiles from the most central (harmonic|eburst) to recraft branches, as GrapeTree's MSTree V2 [default: harmonic]
                    --spr              nni: also improves the same tree by SPR and keeps the shorter tree, as FastME's -nB -s [default: false]
+                   --gamma=<alpha>    jukescantor, kimura, f81, f84, tn93: rates of the sites follow a gamma distribution of shape alpha, as FastME's -g

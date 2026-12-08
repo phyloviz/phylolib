@@ -18,7 +18,8 @@ public enum Option {
     TIEBREAK('\0', Format.NAME),
     SHORTCUT('\0', Format.NATURAL_OR_AUTO),
     WEIGHTS('\0', Format.NAME, "harmonic"),
-    SPR('\0', Format.FLAG, "false");
+    SPR('\0', Format.FLAG, "false"),
+    GAMMA('\0', Format.POSITIVE);
 
     private final String alias;
     private final Format format;

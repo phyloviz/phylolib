@@ -39,11 +39,11 @@ Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
     phylolib cluster (bounds) [options]
-    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
+    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura|f81|f84|tn93|logdet) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr|nni|spr) [options]
-    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura) [options]
+    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura|f81|f84|tn93|logdet) [options]
 
 Options:
     -o=<file>      --out=<file>       Where to write the result of the command it is given to, as <format>:<location>, with format (asymmetric|symmetric) for a matrix, (newick|nexus) for a tree or (tsv) for clusters
@@ -58,6 +58,7 @@ Options:
                    --shortcut=<n>     edmonds: first attaches each profile to a more central profile at most n loci away, as GrapeTree's MSTree V2; auto is 2, 5, 10 or 20 by number of profiles
                    --weights=<name>   lbr: ranks the profiles from the most central (harmonic|eburst) to recraft branches, as GrapeTree's MSTree V2 [default: harmonic]
                    --spr              nni: also improves the same tree by SPR and keeps the shorter tree, as FastME's -nB -s [default: false]
+                   --gamma=<alpha>    jukescantor, kimura, f81, f84, tn93: rates of the sites follow a gamma distribution of shape alpha, as FastME's -g
 ```
 
 ### Commands
@@ -92,6 +93,7 @@ command uses the result of the one before. A command writes its result only if i
 | `--shortcut=<n>` | `edmonds` | before Edmonds, attaches each profile directly to a more central profile at most n loci away, as GrapeTree's MSTree V2 does; `auto` is 2, 5, 10 or 20 for fewer than 3000, 10000, 30000 or more profiles | none |
 | `--weights=<name>` | `lbr` | how `lbr` ranks the profiles from the most central, `harmonic` or `eburst`, as for `--tiebreak` | harmonic |
 | `--spr` | `nni` | also improves the same starting tree by SPR, and keeps the shorter of the two, as FastME's `-nB -s` | off |
+| `--gamma=<α>` | `jukescantor`, `kimura`, `f81`, `f84`, `tn93` | lets the rates of the sites vary, following a gamma distribution of shape α (Jin and Nei 1990): the smaller α, the more the rates vary; as FastME's `-g` | equal rates |
 | `-l`, `--lvs=<n>` | `goeburst` | the level ℓ: links only profiles differing at no more than this many loci; each connected group is a clonal complex. Ties are broken as in PHYLOViZ (see below) | 3 |
 | `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
 
@@ -300,11 +302,25 @@ The distances for sequences compare only the sites called in both sequences (pai
 | `distance pdistance` | The proportion of differing sites, from 0 to 1. Works for allelic profiles too, as the proportion of differing loci. | scikit-bio `pdist`; FastME `-dp` |
 | `distance pdistance : correction jukescantor` | The Jukes and Cantor (1969) estimate of substitutions per site, `−¾ ln(1 − 4p/3)`. | scikit-bio `jc69`; FastME `-dJ` |
 | `distance kimura` | The Kimura (1980) two-parameter estimate, `−½ ln(1 − 2P − Q) − ¼ ln(1 − 2Q)`, with P and Q the proportions of transitions and transversions. | scikit-bio `k2p`; FastME `-dK` |
+| `distance f81` | Felsenstein (1981): Jukes and Cantor with unequal base frequencies. | scikit-bio `f81`; FastME `-d1` |
+| `distance f84` | F84 (Felsenstein 1984; Kishino and Hasegawa 1989): Kimura's two parameters with unequal base frequencies. | scikit-bio `f84`; FastME `-d4` |
+| `distance tn93` | Tamura and Nei (1993): unequal base frequencies, and different rates for transitions between purines, transitions between pyrimidines and transversions. | scikit-bio `tn93`; FastME `-dT` |
+| `distance logdet` | LogDet (Lockhart et al. 1994), or paralinear (Lake 1994), `−¼ (ln det F − ½ ln Π f · Π g)`: does not assume that base frequencies stay the same along the tree; no gamma form. | scikit-bio `paralin` (the formula is also that of PHYLIP's `dnadist`). FastME's `-dL` uses another formula, with `−½ ln det F` |
 
-`kimura` and `jukescantor` model four nucleotides, so they warn on allelic profiles and on `snp` matrices of
+`kimura`, `jukescantor`, `f81`, `f84`, `tn93` and `logdet` model four nucleotides, so they warn on allelic profiles and on `snp` matrices of
 presence and absence, whose sites have two states; `hamming`, `pdistance` and `cluster bounds` apply to both. A SNP
 alignment written with bases, such as the core alignment of snippy or the output of snp-sites, is read with
 `--dataset=fasta:`, and then all of them apply.
+
+`f81`, `f84` and `tn93` use the base frequencies of the whole alignment, as FastME and ape do: the proportion of A, C,
+G and T among all the bases, leaving out missing sites. When the alignment has missing sites, FastME divides the counts
+by the number of all the sites instead, so that its frequencies do not add up to 1 and its values differ slightly;
+scikit-bio gives the same values as PhyloLib when given these frequencies. `jukescantor`, `kimura`, `f81`, `f84` and
+`tn93` take `--gamma=α` for rates that vary among sites:
+
+```
+phylolib distance tn93 --gamma=0.5 --dataset=fasta:alignment.fasta : algorithm studierkepler --out=newick:tn93.nwk
+```
 
 These estimates are undefined for a pair with no site called in both, or too divergent for the model (`p ≥ 3/4` for
 Jukes and Cantor, `1 − 2P − Q ≤ 0` or `1 − 2Q ≤ 0` for Kimura). PhyloLib then stops with an error that names the pair,

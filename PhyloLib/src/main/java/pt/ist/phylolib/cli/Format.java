@@ -11,7 +11,8 @@ public enum Format {
     PROPORTION("^(0?\\.\\d+|0|1|1\\.0+|0\\.0+)$"),
     FLAG("^(?:true|false)?$"),
     NAME("^[A-Za-z]+$"),
-    NATURAL_OR_AUTO("^(?:\\d+|auto)$");
+    NATURAL_OR_AUTO("^(?:\\d+|auto)$"),
+    POSITIVE("^(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$");
 
     private final String regex;
 
