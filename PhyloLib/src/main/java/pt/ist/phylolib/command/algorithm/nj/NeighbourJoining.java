@@ -2,6 +2,7 @@ package pt.ist.phylolib.command.algorithm.nj;
 
 import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.command.algorithm.Algorithm;
+import pt.ist.phylolib.command.algorithm.ClusterOrder;
 import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.tree.Edge;
@@ -51,7 +52,7 @@ public abstract class NeighbourJoining extends Algorithm {
 		clusters = new Cluster[ids];
 		slot = new int[ids];
 		distances = new double[size][size];
-		int[] order = order(size, ids);
+		int[] order = ClusterOrder.of(size, ids); // as before, so that the trees stay the same
 		rank = new int[ids];
 		for (int k = 0; k < ids; k++)
 			rank[order[k]] = k;
@@ -75,33 +76,6 @@ public abstract class NeighbourJoining extends Algorithm {
 			}
 		}
 		return new Tree(ids(matrix));
-	}
-
-	/**
-	 * The order in which the clusters are visited, which decides between pairs of equal criterion and the order of
-	 * the sums. It is the order of a {@code HashMap} of the cluster ids made for {@code size} entries, as in earlier
-	 * versions of PhyloLib, so that the trees stay the same: by id modulo the capacity of the table, then by id.
-	 */
-	private static int[] order(int size, int ids) {
-		int capacity = Integer.highestOneBit(Math.max(size - 1, 1)) << 1; // HashMap.tableSizeFor(size)
-		if (size <= 1)
-			capacity = 1;
-		while (size > (int) (capacity * 0.75f))
-			capacity <<= 1;
-		int mask = capacity - 1;
-		Integer[] order = new Integer[ids];
-		for (int i = 0; i < ids; i++)
-			order[i] = i;
-		// HashMap.hash: the bucket of an Integer key is (key ^ key >>> 16) & (capacity - 1)
-		java.util.Arrays.sort(order, (a, b) -> {
-			int ba = (a ^ a >>> 16) & mask;
-			int bb = (b ^ b >>> 16) & mask;
-			return ba != bb ? Integer.compare(ba, bb) : Integer.compare(a, b);
-		});
-		int[] result = new int[ids];
-		for (int i = 0; i < ids; i++)
-			result[i] = order[i];
-		return result;
 	}
 
 	private String[] ids(Matrix matrix) {
