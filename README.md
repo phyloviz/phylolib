@@ -82,7 +82,7 @@ command uses the result of the one before. A command writes its result only if i
 
 | Option | Used by | Purpose | Default |
 |---|---|---|---|
-| `-d`, `--dataset=<format>:<file>` | the first command that uses profiles | the profiles to analyse; `ml` for allelic profiles (MLST, cgMLST), `fasta` or `snp` for sequences | — |
+| `-d`, `--dataset=<format>:<file>` | the first command that uses profiles | the profiles to analyse; `ml` for allelic profiles (MLST, cgMLST, wgMLST), `fasta` for aligned sequences (including alignments of SNP sites written with bases), `snp` for SNP matrices of presence and absence (`0` and `1`) | — |
 | `-m`, `--matrix=<format>:<file>` | `correction`, `algorithm` | a distance matrix to use instead of computing one; `symmetric` or `asymmetric` | — |
 | `-t`, `--tree=<format>:<file>` | `optimization`, `lengths` | a tree to optimize or to give new branch lengths instead of inferring one; `newick` or `nexus`, read as the Newick standard allows: quoted labels (`'S. aureus'`), comments in square brackets, and any number as a branch length, including negative ones, which neighbour joining can give, and exponents (`1e-5`) | — |
 | `-o`, `--out=<format>:<file>` | any command | where to write that command's result: `symmetric` or `asymmetric` for a matrix, `newick` or `nexus` for a tree, `tsv` for clusters | not written |
@@ -296,9 +296,15 @@ The distances for sequences compare only the sites called in both sequences (pai
 
 | Command | What it computes | Same values as |
 |---|---|---|
+| `distance hamming` | The number of differing sites, the SNP distance. | snp-dists (default options) |
 | `distance pdistance` | The proportion of differing sites, from 0 to 1. Works for allelic profiles too, as the proportion of differing loci. | scikit-bio `pdist`; FastME `-dp` |
 | `distance pdistance : correction jukescantor` | The Jukes and Cantor (1969) estimate of substitutions per site, `−¾ ln(1 − 4p/3)`. | scikit-bio `jc69`; FastME `-dJ` |
 | `distance kimura` | The Kimura (1980) two-parameter estimate, `−½ ln(1 − 2P − Q) − ¼ ln(1 − 2Q)`, with P and Q the proportions of transitions and transversions. | scikit-bio `k2p`; FastME `-dK` |
+
+`kimura` and `jukescantor` model four nucleotides, so they warn on allelic profiles and on `snp` matrices of
+presence and absence, whose sites have two states; `hamming`, `pdistance` and `cluster bounds` apply to both. A SNP
+alignment written with bases, such as the core alignment of snippy or the output of snp-sites, is read with
+`--dataset=fasta:`, and then all of them apply.
 
 These estimates are undefined for a pair with no site called in both, or too divergent for the model (`p ≥ 3/4` for
 Jukes and Cantor, `1 − 2P − Q ≤ 0` or `1 − 2Q ≤ 0` for Kimura). PhyloLib then stops with an error that names the pair,

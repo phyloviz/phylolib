@@ -66,7 +66,20 @@ public final class Expectations {
 	 * @return the warning, if any
 	 */
 	public static List<String> notFrom(String command, Matrix matrix, Origin origin, String assumption) {
-		return matrix.kind().origin() == origin
+		return notFrom(command, matrix.kind().origin(), origin, assumption);
+	}
+
+	/**
+	 * Warns if the data come from the given kind of data.
+	 *
+	 * @param command    the name of the command
+	 * @param actual     the kind of data the input comes from
+	 * @param origin     the kind of data that does not meet the assumption
+	 * @param assumption what the command assumes, such as "compares nucleotides"
+	 * @return the warning, if any
+	 */
+	public static List<String> notFrom(String command, Origin actual, Origin origin, String assumption) {
+		return actual == origin
 				? List.of(String.format(ORIGIN, command, assumption, origin.toString().toLowerCase()))
 				: List.of();
 	}

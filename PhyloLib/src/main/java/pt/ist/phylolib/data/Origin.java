@@ -12,9 +12,16 @@ public enum Origin {
 	ALLELIC,
 
 	/**
-	 * Aligned sequences or SNP matrices: each position holds a character, so substitution models apply.
+	 * Aligned nucleotide sequences, including alignments of SNP sites written with bases: each position holds a
+	 * nucleotide, so nucleotide substitution models apply.
 	 */
 	SEQUENCE,
+
+	/**
+	 * SNP matrices of presence and absence ({@code 0} and {@code 1}): each position holds one of two states, so the
+	 * models of four nucleotides, such as Jukes and Cantor's or Kimura's, do not apply.
+	 */
+	BINARY,
 
 	/**
 	 * Not known, for example for a distance matrix read from a file.

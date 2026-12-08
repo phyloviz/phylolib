@@ -1,10 +1,14 @@
 package pt.ist.phylolib.command.distance;
 
+import pt.ist.phylolib.command.Expectations;
+import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.data.dataset.Dataset;
 import pt.ist.phylolib.data.dataset.Profile;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.matrix.Scale;
 import pt.ist.phylolib.exception.UndefinedDistanceException;
+
+import java.util.List;
 
 /**
  * Responsible for calculating a {@link Matrix distance matrix} from a {@link Dataset phylogenetic dataset} using the Kimura distance calculation.
@@ -28,6 +32,16 @@ public final class Kimura extends Distance {
 	@Override
 	protected boolean symmetric() {
 		return true;
+	}
+
+	private static final String NUCLEOTIDES = "compares nucleotides, telling transitions (A-G, C-T) from transversions";
+
+	@Override
+	public List<String> warnings(Dataset dataset) {
+		String name = Expectations.name(this);
+		return Expectations.all(
+				Expectations.notFrom(name, dataset.origin(), Origin.ALLELIC, NUCLEOTIDES),
+				Expectations.notFrom(name, dataset.origin(), Origin.BINARY, NUCLEOTIDES));
 	}
 
 	@Override

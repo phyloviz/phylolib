@@ -22,7 +22,8 @@ public final class JukesCantor extends Correction {
 		String name = Expectations.name(this);
 		return Expectations.all(
 				Expectations.scale(name, matrix, Scale.PROPORTION),
-				Expectations.notFrom(name, matrix, Origin.ALLELIC, ASSUMPTION));
+				Expectations.notFrom(name, matrix, Origin.ALLELIC, ASSUMPTION),
+				Expectations.notFrom(name, matrix, Origin.BINARY, ASSUMPTION));
 	}
 
 	@Override
