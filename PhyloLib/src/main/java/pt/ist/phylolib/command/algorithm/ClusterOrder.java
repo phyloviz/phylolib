@@ -8,7 +8,10 @@ import java.util.Arrays;
  * {@code HashMap} of the cluster ids, made for {@code size} entries, iterates them, as the earlier versions of these
  * algorithms, which kept their clusters in such a map, did: by bucket, that is, by id modulo the capacity of the table,
  * then by id. Keeping it keeps their trees the same.
+ * @deprecated No longer used: neighbour joining and the hierarchical clusterings now follow the order of the
+ * input, as FastME and SciPy. Kept until the code is cleaned up, then deleted.
  */
+@Deprecated
 public final class ClusterOrder {
 
 	private ClusterOrder() { }

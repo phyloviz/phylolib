@@ -13,4 +13,13 @@ public final class SL extends GloballyClosestPairs {
 		return Math.min(ik, jk);
 	}
 
+	/**
+	 * Found with {@link Scheme#MINIMUM_SPANNING_TREE}: single linkage is the minimum spanning tree of the distances
+	 * (Gower and Ross 1969).
+	 */
+	@Override
+	protected Scheme scheme() {
+		return Scheme.MINIMUM_SPANNING_TREE;
+	}
+
 }

@@ -19,4 +19,12 @@ public final class UPGMC extends GloballyClosestPairs {
 		return "assumes a strict molecular clock (ultrametric distances)";
 	}
 
+	/**
+	 * Found with {@link Scheme#GENERIC}: centroid linkage is not reducible, as distances may shrink after a join.
+	 */
+	@Override
+	protected Scheme scheme() {
+		return Scheme.GENERIC;
+	}
+
 }

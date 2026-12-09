@@ -233,8 +233,8 @@ PHYLOLIB_OPTS=-Xmx16g build/install/phylolib/bin/phylolib distance hamming --dat
 java -Xmx16g -jar build/libs/PhyloLib-1.0.0.jar distance hamming --dataset=ml:profiles.tsv : algorithm upgma --out=newick:upgma.nwk
 ```
 
-As a guide, a symmetric matrix of 10 000 profiles takes 400 MB; neighbour joining keeps another 800 MB, and the
-hierarchical clusterings another 2.8 GB. `edmonds` without `--tiebreak` and `--shortcut` keeps about 44 bytes for
+As a guide, a symmetric matrix of 10 000 profiles takes 400 MB; neighbour joining and the hierarchical clusterings
+keep another 400 MB, and UNJ 800 MB. `edmonds` without `--tiebreak` and `--shortcut` keeps about 44 bytes for
 every ordered pair of profiles (4.4 GB for 10 000 profiles); MSTree V2 keeps them only for the distinct profiles left
 after its shortcuts.
 
@@ -376,6 +376,14 @@ method allows any of them; PhyloLib joins the first in the order of the input (b
 earlier), as FastME does, and the joined pair takes the place of the later profile. `studierkepler` and `unj` also
 compute the branch lengths and the distances with FastME's formulas, in the same order, so they give FastME's trees
 also when pairs tie. Other tools may pick other pairs then, and so give other trees that the method also allows.
+
+The hierarchical clusterings find the clusters with the algorithms SciPy's `linkage` uses, ported from SciPy 1.18: the
+minimum spanning tree for `sl` (Gower and Ross 1969), the nearest-neighbour chain for `cl`, `upgma` and `wpgma`
+(Murtagh 1983; Müllner 2011), and Müllner's generic algorithm (2011) for `upgmc` and `wpgmc`. Each gives the hierarchy
+that joining the closest pair at every step gives, in about n² steps instead of n³; among equal distances, they choose
+as SciPy does, so `sl`, `cl`, `upgma` and `wpgma` give SciPy's trees, ties included. `upgmc` and `wpgmc` give SciPy's
+trees on squared Euclidean distances up to rounding: SciPy takes square roots of the distances and squares them back,
+which may break a tie the other way.
 
 ```
 phylolib algorithm unj --matrix=symmetric:distances.txt --out=newick:unj.nwk

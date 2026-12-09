@@ -18,4 +18,12 @@ public final class WPGMC extends GloballyClosestPairs {
 		return "assumes a strict molecular clock (ultrametric distances)";
 	}
 
+	/**
+	 * Found with {@link Scheme#GENERIC}: median linkage is not reducible, as distances may shrink after a join.
+	 */
+	@Override
+	protected Scheme scheme() {
+		return Scheme.GENERIC;
+	}
+
 }
