@@ -3,11 +3,15 @@ package pt.ist.phylolib.command.algorithm.edmonds;
 import java.util.Arrays;
 
 /**
+ * No longer used: Edmonds' algorithm now keeps the edges into each vertex in a list, as Tarjan's version for dense
+ * graphs does (see {@link Edmonds}). Kept until the code is cleaned up, then deleted.
+ * <p>
  * Binomial heaps of edges, one per vertex, that can be joined, as Edmonds' algorithm needs. The edges are numbers and
  * the nodes of the heaps are kept in arrays indexed by them, so that the edges of a complete graph take little memory:
  * a node is an edge, its degree, its first child and its next sibling. The operations, and the order in which they
  * compare the edges, are those of the earlier binomial heap of objects, so that ties are broken in the same way.
  */
+@Deprecated
 final class BinomialHeaps {
 
 	/**

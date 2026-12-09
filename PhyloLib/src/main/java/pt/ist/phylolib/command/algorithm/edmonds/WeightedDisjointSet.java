@@ -1,12 +1,16 @@
 package pt.ist.phylolib.command.algorithm.edmonds;
 
 /**
+ * No longer used: Edmonds' algorithm now raises the weights of the edges themselves when it contracts a cycle (see
+ * {@link Edmonds}). Kept until the code is cleaned up, then deleted.
+ * <p>
  * A disjoint set whose sets each carry a weight, the amount added to the weight of every edge into the set.
  * <p>
  * The weight of an element is its own offset plus the offsets of its ancestors up to the representative of its set,
  * whose offset is the weight of the whole set; finding the set compresses the path and folds the offsets of the
  * skipped ancestors into the element, so that the weight of every element stays correct.
  */
+@Deprecated
 final class WeightedDisjointSet extends DisjointSet {
 
 	private final double[] weight;

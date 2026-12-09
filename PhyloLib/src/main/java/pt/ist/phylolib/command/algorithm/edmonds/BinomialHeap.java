@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * No longer used: replaced by {@link BinomialHeaps}, which keeps the same data in arrays. Kept until the code is
+ * No longer used: replaced by {@link BinomialHeaps}, itself no longer used. Kept until the code is
  * cleaned up, then deleted.
  */
 @Deprecated

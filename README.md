@@ -244,8 +244,8 @@ java -Xmx16g -jar build/libs/PhyloLib-1.0.0.jar distance hamming --dataset=ml:pr
 ```
 
 As a guide, a symmetric matrix of 10 000 profiles takes 400 MB; neighbour joining and the hierarchical clusterings
-keep another 400 MB, and UNJ 800 MB. `edmonds` without `--tiebreak` and `--shortcut` keeps about 44 bytes for
-every ordered pair of profiles (4.4 GB for 10 000 profiles); MSTree V2 keeps them only for the distinct profiles left
+keep another 400 MB, and UNJ 800 MB. `edmonds` without `--tiebreak` and `--shortcut` keeps at most 12 bytes for
+every ordered pair of profiles (1.2 GB for 10 000 profiles); MSTree V2 keeps them only for the distinct profiles left
 after its shortcuts.
 
 ### Allelic profiles and missing calls
@@ -326,6 +326,13 @@ Each step follows the corresponding function of GrapeTree's `grapetree/module/MS
 its internal lengths and its single-precision arithmetic, and the whole pipeline gives the same tree as GrapeTree with
 its Edmonds program on simulated datasets with missing calls and repeated profiles. Without that program GrapeTree
 falls back to another implementation, which can give a different tree.
+
+`edmonds` uses the version of Edmonds' algorithm that Tarjan (1977) gave for dense graphs, as GrapeTree's Edmonds
+program does, with the corrections of Camerini et al. (1979): the graph of a distance matrix is complete, so each
+profile, and each contracted cycle, keeps the edges into it in a list, which takes about n² steps in all, instead of
+the n² log n of the version with mergeable heaps for sparse graphs. Among edges of equal weight it chooses the one
+with the smaller, then the larger, end, so its trees do not depend on the order in which the profiles are read
+within the input.
 
 ### Aligned sequences
 

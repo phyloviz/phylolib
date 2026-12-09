@@ -50,10 +50,10 @@ public final class Edmonds extends Algorithm {
 	private static final String UNKNOWN_SCALE = "edmonds: the scale of the matrix is unknown, so --tiebreak and "
 			+ "--shortcut read its values as numbers of differing loci";
 	/**
-	 * The bytes kept for each ordered pair of profiles: its weight and the fields of its node in the Camerini forest
-	 * and in a binomial heap, 35 bytes, and its slot in the forest's hash table, up to 8.
+	 * The bytes kept for each ordered pair of profiles: its adjusted weight, 8 bytes, and, when it enters a contracted
+	 * cycle, its number in the list of edges into the cycle, 4 bytes.
 	 */
-	private static final long PAIR_BYTES = 44;
+	private static final long PAIR_BYTES = 12;
 
 	private static final int NONE = -2;
 	private static final int AUTO = -1;
@@ -64,10 +64,14 @@ public final class Edmonds extends Algorithm {
 	private Dataset dataset;
 
 	private EdgeNodes nodes;
-	private BinomialHeaps.Order order;
-	private BinomialHeaps queues;
 	private DisjointSet weaklyConnected;
-	private WeightedDisjointSet stronglyConnected;
+	private DisjointSet stronglyConnected;
+	private static final int[] EMPTY = {};
+
+	private int[][] inEdges;
+	private int[] slot;
+	private int[] stamp;
+	private int round;
 	private LinkedList<Integer> roots;
 	private Forest forest;
 	private int[] inEdgeNode;
@@ -95,7 +99,7 @@ public final class Edmonds extends Algorithm {
 	}
 
 	/**
-	 * Edmonds' algorithm copies the distances into its own tables and queues, reading each pair as it does, so it does
+	 * Edmonds' algorithm copies the distances into its own table of weights, reading each pair as it does, so it does
 	 * not need them stored.
 	 */
 	@Override
@@ -113,10 +117,10 @@ public final class Edmonds extends Algorithm {
 	}
 
 	/**
-	 * Estimates the memory besides the matrix. Exact Edmonds keeps, for every ordered pair of profiles, an edge in a
-	 * queue with its node. Prepared as MSTree V2 does, the distances are copied, n by n, a few times, and the queues
-	 * hold the pairs of the distinct profiles left after the shortcuts only, which are not known before the distances
-	 * are read and are not counted.
+	 * Estimates the memory besides the matrix. Exact Edmonds keeps, for every ordered pair of profiles, the weight of
+	 * its edge and, at most, its number in a list. Prepared as MSTree V2 does, the distances are copied, n by n, a few
+	 * times, and the weights are kept for the pairs of the distinct profiles left after the shortcuts only, which are
+	 * not known before the distances are read and are not counted.
 	 */
 	@Override
 	public long memory(int size, int loci) {
@@ -255,7 +259,13 @@ public final class Edmonds extends Algorithm {
 	}
 
 	/**
-	 * Builds the exact minimum spanning arborescence of the matrix.
+	 * Builds the exact minimum spanning arborescence of the matrix, with Tarjan's (1977) version of Edmonds' algorithm
+	 * for dense graphs and Camerini et al.'s (1979) forest to expand the cycles. The graph is complete, so each vertex,
+	 * and each contracted cycle, keeps the edges into it in an array, with their weights adjusted for the cycles they
+	 * enter, and the lightest is found by going through the array: about n² steps in all, instead of the n² log n of
+	 * mergeable heaps. When a cycle is contracted, the arrays of its vertices are merged, keeping from each source
+	 * only the edge that comes first. Edges come in order of adjusted weight, then of their smaller end, then of their
+	 * larger end, so the edge chosen at each step, and the tree, do not depend on the order of the arrays.
 	 */
 	private Tree exact(Matrix matrix) {
 		init(matrix);
@@ -271,95 +281,139 @@ public final class Edmonds extends Algorithm {
 				inEdgeNode[root] = min;
 				weaklyConnected.unionSet(u, v);
 			} else
-				contract(u, v, root, min);
+				contract(u, root, min);
 		}
 		return forest.expansion(matrix);
 	}
 
 	private void init(Matrix matrix) {
 		int size = matrix.size();
-		this.nodes = new EdgeNodes(size);
-		// by adjusted weight, then by the smaller and the larger end
-		this.order = (a, b) -> {
-			int comparison = Double.compare(getAdjustedWeight(a), getAdjustedWeight(b));
-			if (comparison != 0)
-				return comparison;
-			comparison = Integer.compare(Integer.min(nodes.from(a), nodes.to(a)), Integer.min(nodes.from(b), nodes.to(b)));
-			if (comparison != 0)
-				return comparison;
-			return Integer.compare(Integer.max(nodes.from(a), nodes.to(a)), Integer.max(nodes.from(b), nodes.to(b)));
-		};
-		this.stronglyConnected = new WeightedDisjointSet(size);
+		this.nodes = new EdgeNodes(matrix);
+		this.stronglyConnected = new DisjointSet(size);
 		this.weaklyConnected = new DisjointSet(size);
-		this.queues = new BinomialHeaps(size, (int) Math.max(0, (long) size * (size - 1)), order);
 		this.inEdgeNode = new int[size];
 		this.forest = new Forest(size, nodes);
 		this.roots = new LinkedList<>();
 		this.edgeNodeCycle = new ArrayList<>(size);
+		this.inEdges = new int[size][];
+		this.slot = new int[size + 1];
+		this.stamp = new int[size + 1];
 		for (int i = 0; i < size; i++) {
 			this.roots.add(i);
 			this.inEdgeNode[i] = EdgeNodes.NONE;
 			this.edgeNodeCycle.add(i, null);
 		}
-		for (int i = 0; i < size; i++) {
-			for (int j = 0; j < size; j++)
-				if (i != j) {
-					int edge = nodes.edge(i, j);
-					nodes.weight(edge, matrix.distance(i, j));
-					queues.push(j, edge);
-				}
-		}
 	}
 
-	private void contract(int u, int v, int root, int min) {
+	/**
+	 * Gets the number of edges into a vertex or contracted cycle.
+	 */
+	private int inCount(int vertex) {
+		return inEdges[vertex] == null ? nodes.vertices() - 1 : inEdges[vertex].length;
+	}
+
+	/**
+	 * Gets an edge into a vertex or contracted cycle: until a vertex enters a cycle, its edges are the n - 1 edges
+	 * into it, numbered together, and are not listed.
+	 */
+	private int inEdge(int vertex, int k) {
+		return inEdges[vertex] == null ? nodes.first(vertex) + k : inEdges[vertex][k];
+	}
+
+	/**
+	 * Compares two edges by adjusted weight, then by their smaller end, then by their larger end.
+	 */
+	private int compare(int a, int b) {
+		int comparison = Double.compare(nodes.weight(a), nodes.weight(b));
+		if (comparison != 0)
+			return comparison;
+		int fa = nodes.from(a), ta = nodes.to(a), fb = nodes.from(b), tb = nodes.to(b);
+		comparison = Integer.compare(Math.min(fa, ta), Math.min(fb, tb));
+		if (comparison != 0)
+			return comparison;
+		return Integer.compare(Math.max(fa, ta), Math.max(fb, tb));
+	}
+
+	private void contract(int u, int root, int min) {
 		List<Integer> contractionSet = new ArrayList<>();
-		contractionSet.add(stronglyConnected.findSet(v));
+		contractionSet.add(root);
 		List<Integer> cycle = new ArrayList<>();
 		cycle.add(min);
-		Map<Integer, Integer> map = new HashMap<>();
-		map.put(stronglyConnected.findSet(v), min);
+		List<Double> weights = new ArrayList<>();
+		weights.add(nodes.weight(min));
 		inEdgeNode[root] = EdgeNodes.NONE;
 		for (int i = stronglyConnected.findSet(u); inEdgeNode[i] != EdgeNodes.NONE; i = stronglyConnected
 				.findSet(nodes.from(inEdgeNode[i]))) {
-			map.put(i, inEdgeNode[i]);
 			cycle.add(inEdgeNode[i]);
+			weights.add(nodes.weight(inEdgeNode[i]));
 			contractionSet.add(i);
 		}
-		// the first of the largest, as Collections.max
+		// the first of the heaviest
 		int edge = cycle.get(0);
-		for (int node : cycle)
-			if (order.compare(node, edge) > 0)
-				edge = node;
+		double max = weights.get(0);
+		for (int k = 1; k < cycle.size(); k++)
+			if (compare(cycle.get(k), edge) > 0) {
+				edge = cycle.get(k);
+				max = weights.get(k);
+			}
 		int dst = stronglyConnected.findSet(nodes.to(edge));
-		double max = getAdjustedWeight(edge);
-		for (Integer node : contractionSet)
-			stronglyConnected.addWeight(node, max - getAdjustedWeight(map.get(node)));
 		for (int node : cycle)
 			stronglyConnected.unionSet(nodes.from(node), nodes.to(node));
 		int rep = stronglyConnected.findSet(nodes.to(edge));
 		roots.add(0, rep);
-		performHeapUnion(rep, contractionSet);
+		merge(rep, contractionSet, weights, max);
 		forest.updateMax(rep, dst);
 		edgeNodeCycle.set(rep, cycle);
 	}
 
-	private void performHeapUnion(int rep, List<Integer> contractionSet) {
-		for (Integer node : contractionSet)
-			if (rep != node)
-				queues.union(rep, node);
+	/**
+	 * Merges the edges into the vertices of a cycle into the edges into the cycle: each edge's weight is raised by
+	 * the weight of the heaviest edge of the cycle less that of the cycle's edge into the same vertex, edges from
+	 * inside the cycle are dropped, and of the edges from the same source only the first is kept.
+	 */
+	private void merge(int rep, List<Integer> members, List<Double> chosenWeights, double max) {
+		int total = 0;
+		for (int member : members)
+			total += inCount(member);
+		int[] edges = new int[total];
+		int count = 0;
+		int mark = ++round;
+		for (int k = 0; k < members.size(); k++) {
+			int member = members.get(k);
+			double raise = max - chosenWeights.get(k);
+			for (int e = 0, n = inCount(member); e < n; e++) {
+				int edge = inEdge(member, e);
+				int source = stronglyConnected.findSet(nodes.from(edge));
+				if (source == rep)
+					continue;
+				nodes.raise(edge, raise);
+				if (stamp[source] != mark) {
+					stamp[source] = mark;
+					slot[source] = count;
+					edges[count++] = edge;
+				} else if (compare(edge, edges[slot[source]]) < 0)
+					edges[slot[source]] = edge;
+			}
+			inEdges[member] = EMPTY;
+		}
+		inEdges[rep] = Arrays.copyOf(edges, count);
 	}
 
 	private int getMinEdgeNode(int root) {
-		if (queues.isEmpty(root)) {
+		int n = inCount(root);
+		if (n == 0) {
 			forest.addEntryToRset(root);
 			return EdgeNodes.NONE;
 		}
-		int min = queues.pop(root);
-		while (!queues.isEmpty(root) && stronglyConnected.sameSet(nodes.from(min), nodes.to(min)))
-			min = queues.pop(root);
-		if (stronglyConnected.sameSet(nodes.from(min), nodes.to(min))) {
-			forest.addEntryToRset(root);
-			return EdgeNodes.NONE;
+		int min = inEdge(root, 0);
+		double weight = nodes.weight(min);
+		for (int e = 1; e < n; e++) {
+			int edge = inEdge(root, e);
+			double w = nodes.weight(edge);
+			if (w < weight || !(w > weight) && compare(edge, min) < 0) {
+				min = edge;
+				weight = w;
+			}
 		}
 		return min;
 	}
@@ -374,10 +428,5 @@ public final class Edmonds extends Algorithm {
 				nodes.addChild(min, node);
 			}
 	}
-
-	private double getAdjustedWeight(int edge) {
-		return nodes.weight(edge) + stronglyConnected.findWeight(nodes.to(edge));
-	}
-
 
 }
