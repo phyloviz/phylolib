@@ -371,8 +371,11 @@ random matrices, and gives the same trees, topology and branch lengths:
 | `upgmc`, `wpgmc` | Centroid linkage (UPGMC) and median linkage (WPGMC), with the Lance–Williams formulas applied to the distances as given. | SciPy `linkage` with `centroid` and `median`, which square Euclidean distances first: give PhyloLib squared Euclidean distances to get SciPy's trees |
 
 `saitounei` and `studierkepler` are two forms of the same method and give the same trees (Gascuel 1994). The neighbour
-joining trees are unrooted, and PhyloLib roots them at the midpoint. When several pairs tie, tools may pick different
-pairs and so give different trees; PhyloLib's tree is then one of the trees the method allows.
+joining trees are unrooted, and PhyloLib roots them at the midpoint. When several pairs have the same criterion, the
+method allows any of them; PhyloLib joins the first in the order of the input (by the later profile, then by the
+earlier), as FastME does, and the joined pair takes the place of the later profile. `studierkepler` and `unj` also
+compute the branch lengths and the distances with FastME's formulas, in the same order, so they give FastME's trees
+also when pairs tie. Other tools may pick other pairs then, and so give other trees that the method also allows.
 
 ```
 phylolib algorithm unj --matrix=symmetric:distances.txt --out=newick:unj.nwk
@@ -400,10 +403,9 @@ that FastME's `-n` without `B` after UNJ is the least-squares NNI, which PhyloLi
 phylolib distance pdistance --dataset=fasta:alignment.fasta : correction jukescantor : algorithm studierkepler : optimization nni --spr --out=newick:me.nwk
 ```
 
-When the neighbour-joining step has ties, PhyloLib and FastME may choose different pairs and so start from different
-trees (see above). And when no move shortens the tree, FastME keeps either the neighbour-joining lengths or the
-balanced ones, whose totals are equal, by a rounding difference in the last digits; PhyloLib may then keep the other
-lengths, with the same topology.
+As `studierkepler` and `unj` give FastME's trees, ties included, the improved trees are FastME's too, also when no
+move shortens the tree and FastME keeps either the neighbour-joining lengths or the balanced ones by a rounding
+difference in the last digits.
 
 ### Distance bounds and certain clusters
 

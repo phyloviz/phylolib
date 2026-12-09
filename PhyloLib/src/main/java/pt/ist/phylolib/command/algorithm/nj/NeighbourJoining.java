@@ -2,7 +2,6 @@ package pt.ist.phylolib.command.algorithm.nj;
 
 import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.command.algorithm.Algorithm;
-import pt.ist.phylolib.command.algorithm.ClusterOrder;
 import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.matrix.MatrixStoragePlanner;
@@ -12,19 +11,32 @@ import pt.ist.phylolib.data.tree.Tree;
 import java.util.List;
 
 /**
- * Responsible for calculating a {@link Tree phylogenetic tree} from a
- * {@link Matrix distance matrix} using the Neighbour Joining algorithm.
+ * Responsible for calculating a {@link Tree phylogenetic tree} from a {@link Matrix distance matrix} using the
+ * Neighbour Joining algorithm.
+ * <p>
+ * The profiles keep their place in the order of the input. At each step, the sums S of the distances of every
+ * subtree left are computed, and the pair with the smallest criterion Q = (r - 2) d(x, y) - S(x) - S(y) is joined,
+ * where r is the number of subtrees left; among pairs with the same criterion, the first in the order of the input
+ * (by the later of the two, then by the earlier) is joined, as in FastME, which keeps the first pair whose criterion
+ * is smaller than the best one so far by more than 2.2 x 10^-16. The joined subtree takes the place of the later of
+ * the two. When three subtrees are left, they are joined to a last node. The variants differ in the branch lengths
+ * and in the distances to the joined pair.
  */
 public abstract class NeighbourJoining extends Algorithm {
 
-	private int cluster;
-	private int size;
-	private Cluster[] clusters;   // by cluster id; null once joined
-	private int[] slot;           // by cluster id: its row in distances
-	private double[][] distances; // by slot, both ways
-	private int[] rank;           // by cluster id: its position in the order in which clusters are visited
-	private int[] live;           // the clusters not yet joined, in the order in which they are visited
-	private int active;
+	/**
+	 * FastME's {@code DBL_EPSILON}: a pair is better than the best so far only if its criterion is smaller by more.
+	 */
+	private static final double EPSILON = Math.ulp(1.0);
+
+	/** The distances between the subtrees left, by their place: {@code distances[x][y]} for {@code y < x}. */
+	protected double[][] distances;
+
+	private double[] sums;   // by place: the sum of the distances to the other subtrees left
+	private int[] places;    // the places of the subtrees left, in order
+	private int left;        // the number of subtrees left
+	private int[] nodes;     // by place: the node of the tree of the subtree there
+	private int next;        // the next node of the tree
 
 	/**
 	 * Neighbour joining copies the distances into its own table, reading each pair as it does, so it does not need them
@@ -36,11 +48,11 @@ public abstract class NeighbourJoining extends Algorithm {
 	}
 
 	/**
-	 * Estimates its own table of distances, n by n.
+	 * Estimates its own table of distances, the lower triangle.
 	 */
 	@Override
 	public long memory(int size, int loci) {
-		return MatrixStoragePlanner.square(size, Double.BYTES);
+		return MatrixStoragePlanner.estimateDenseBytes(size, true);
 	}
 
 	@Override
@@ -54,7 +66,8 @@ public abstract class NeighbourJoining extends Algorithm {
 	@Override
 	protected Tree processImpl(Matrix matrix) {
 		Tree tree = init(matrix);
-		while (active > 2) {
+		while (left > 3) {
+			sums();
 			int[] pair = select();
 			join(pair[0], pair[1], tree);
 		}
@@ -64,37 +77,25 @@ public abstract class NeighbourJoining extends Algorithm {
 	}
 
 	private Tree init(Matrix matrix) {
-		size = matrix.size();
-		cluster = size;
-		int ids = Math.max(2 * size - 1, size);
-		clusters = new Cluster[ids];
-		slot = new int[ids];
-		distances = new double[size][size];
-		int[] order = ClusterOrder.of(size, ids); // as before, so that the trees stay the same
-		rank = new int[ids];
-		for (int k = 0; k < ids; k++)
-			rank[order[k]] = k;
-		live = new int[size];
-		int filled = 0;
-		for (int id : order)
-			if (id < size)
-				live[filled++] = id;
-		active = size;
-		for (int i = 0; i < size; i++) {
-			clusters[i] = new Cluster(1);
-			slot[i] = i;
-		}
-		for (int i = 0; i < size; i++) {
-			Cluster ci = clusters[i];
-			for (int j = i + 1; j < size; j++) {
+		int size = matrix.size();
+		distances = new double[size][];
+		for (int x = 0; x < size; x++) {
+			distances[x] = new double[x];
+			for (int y = 0; y < x; y++)
 				// a symmetric matrix has one distance per pair, read once; an asymmetric one, the smaller of the two
-				double distance = matrix.symmetric() ? matrix.distance(i, j)
-						: Math.min(matrix.distance(i, j), matrix.distance(j, i));
-				distances[i][j] = distances[j][i] = distance;
-				ci.sum += distance;
-				clusters[j].sum += distance;
-			}
+				distances[x][y] = matrix.symmetric() ? matrix.distance(x, y)
+						: Math.min(matrix.distance(x, y), matrix.distance(y, x));
 		}
+		sums = new double[size];
+		places = new int[size];
+		nodes = new int[size];
+		for (int x = 0; x < size; x++) {
+			places[x] = x;
+			nodes[x] = x;
+		}
+		left = size;
+		next = size;
+		start(size);
 		return new Tree(ids(matrix));
 	}
 
@@ -107,176 +108,175 @@ public abstract class NeighbourJoining extends Algorithm {
 		return ids;
 	}
 
-	private void remove(int id) {
-		int at = 0;
-		while (live[at] != id)
-			at++;
-		System.arraycopy(live, at + 1, live, at, active - at - 1);
-		active--;
+	/**
+	 * Prepares a variant for the given number of profiles, before the first step.
+	 *
+	 * @param size the number of profiles
+	 */
+	protected void start(int size) { }
+
+	/**
+	 * Gets the distance between the subtrees at two places.
+	 */
+	protected final double distance(int x, int y) {
+		return x > y ? distances[x][y] : distances[y][x];
 	}
 
-	private void insert(int id) {
-		int at = active;
-		while (at > 0 && rank[live[at - 1]] > rank[id])
-			at--;
-		System.arraycopy(live, at, live, at + 1, active - at);
-		live[at] = id;
-		active++;
+	/**
+	 * Sets the distance between the subtrees at two places.
+	 */
+	protected final void distance(int x, int y, double value) {
+		if (x > y)
+			distances[x][y] = value;
+		else
+			distances[y][x] = value;
 	}
 
-	private double distance(int i, int j) {
-		return distances[slot[i]][slot[j]];
+	/**
+	 * Gets the sum of the distances from the subtree at a place to the others left.
+	 */
+	protected final double sum(int x) {
+		return sums[x];
 	}
 
-	/** The pair of smallest criterion, the first found when several have it; i is below j. */
+	/**
+	 * Gets the number of subtrees left.
+	 */
+	protected final int left() {
+		return left;
+	}
+
+	/**
+	 * Gets the place of the {@code k}-th subtree left, in the order of the input.
+	 */
+	protected final int place(int k) {
+		return places[k];
+	}
+
+	/**
+	 * Computes the sum of the distances of each subtree left to the others, adding them in the order of the places,
+	 * as FastME does; the lower triangle is read by rows, which gives each sum the same order of additions.
+	 */
+	private void sums() {
+		for (int k = 0; k < left; k++)
+			sums[places[k]] = 0;
+		for (int k = 0; k < left; k++) {
+			int x = places[k];
+			double[] row = distances[x];
+			double sum = sums[x];
+			for (int c = 0; c < k; c++) {
+				int y = places[c];
+				double value = row[y];
+				sum += value;
+				sums[y] += value;
+			}
+			sums[x] = sum;
+		}
+	}
+
+	/**
+	 * Selects the pair to join: the first, in the order of the places, whose criterion is smaller than the best so far
+	 * by more than {@link #EPSILON}.
+	 *
+	 * @return the later and the earlier place of the pair
+	 */
 	private int[] select() {
-		int[] min = null;
-		double value = 0;
-		int r = active - 2;
-		for (int a = 0; a < active; a++) {
-			int i = live[a];
-			Cluster ci = clusters[i];
-			double[] row = distances[slot[i]];
-			for (int b = 0; b < active; b++) {
-				int j = live[b];
-				if (j <= i)
-					continue;
-				Cluster cj = clusters[j];
-				double current = r * row[slot[j]] - ci.sum - cj.sum;
-				if (min == null || value > current) {
-					if (min == null)
-						min = new int[2];
-					min[0] = i;
-					min[1] = j;
-					value = current;
+		double factor = left - 2;
+		double best = 1.0e300;
+		int a = -1;
+		int b = -1;
+		for (int k = 1; k < left; k++) {
+			int x = places[k];
+			double[] row = distances[x];
+			double sx = sums[x];
+			for (int c = 0; c < k; c++) {
+				int y = places[c];
+				double criterion = factor * row[y] - sx - sums[y];
+				if (criterion < best - EPSILON) {
+					best = criterion;
+					a = x;
+					b = y;
 				}
 			}
 		}
-		if (min == null)
-			throw new IllegalStateException("Cannot select a pair from fewer than two clusters");
-		return min;
+		if (a < 0)
+			throw new IllegalStateException("No pair of subtrees to join: the distances are not finite");
+		return new int[] { a, b };
 	}
 
-	private void join(int i, int j, Tree tree) {
-		Cluster ci = clusters[i];
-		Cluster cj = clusters[j];
-		clusters[i] = null;
-		clusters[j] = null;
-		remove(i);
-		remove(j);
-		double ij = distance(i, j);
-		double iu = branch(i, j, ij);
-		double ju = ij - iu;
-		int u = cluster++;
-		tree.add(new Edge(u, i, iu - ci.excess));
-		tree.add(new Edge(u, j, ju - cj.excess));
-		reduce(i, j, u, ci, cj, iu, ju);
-	}
-
-	/**
-	 * Estimates the length of the branch from the first cluster of the given pair to the new node, as
-	 * {@code d(i,j)/2 + Σ w(k)(d(i,k) − d(j,k)) / (2 Σ w(k))}, where k ranges over the other clusters and w is the
-	 * {@link #weight(Cluster) weight}. With unit weights this is the formula of Saitou and Nei (1987, eq. 6a), and of
-	 * Studier and Keppler (1988); with the number of profiles as weight it is the one of UNJ (Gascuel 1997).
-	 */
-	private double branch(int i, int j, double ij) {
-		double difference = 0;
-		double weights = 0;
-		double[] rowI = distances[slot[i]];
-		double[] rowJ = distances[slot[j]];
-		for (int c = 0; c < active; c++) {
-			Cluster ck = clusters[live[c]];
-			int k = slot[live[c]];
-			difference += weight(ck) * (rowI[k] - rowJ[k]);
-			weights += weight(ck);
-		}
-		return ij / 2 + difference / (2 * weights);
+	private void join(int a, int b, Tree tree) {
+		double[] lengths = branches(a, b);
+		int u = next++;
+		tree.add(new Edge(u, nodes[a], written(a, lengths[0])));
+		tree.add(new Edge(u, nodes[b], written(b, lengths[1])));
+		// the joined subtree takes the place of a; b is left out
+		reduce(a, b, lengths[0], lengths[1]);
+		nodes[a] = u;
+		int at = 0;
+		while (places[at] != b)
+			at++;
+		System.arraycopy(places, at + 1, places, at, left - at - 1);
+		left--;
 	}
 
 	/**
-	 * Gets the weight of a given cluster.
+	 * Gets the lengths of the branches from a joined pair to its new node, as written in the tree.
 	 *
-	 * @param i the cluster to get the weight from
-	 *
-	 * @return the weight of the cluster
+	 * @param a the later place of the pair
+	 * @param b the earlier place of the pair
+	 * @return the length of the branch to the subtree at {@code a} and that to the subtree at {@code b}
 	 */
-	protected abstract int weight(Cluster i);
-
-	private void reduce(int i, int j, int u, Cluster ci, Cluster cj, double iu, double ju) {
-		Cluster cu = new Cluster(ci.elements + cj.elements);
-		double lambda = lambda(ci, cj);
-		cu.excess = lambda * (iu - length(iu)) + (1 - lambda) * (ju - length(ju));
-		// the new cluster takes the row of i
-		int row = slot[i];
-		double[] rowI = distances[row];
-		double[] rowJ = distances[slot[j]];
-		for (int c = 0; c < active; c++) {
-			int k = live[c];
-			Cluster ck = clusters[k];
-			int s = slot[k];
-			double ik = rowI[s];
-			double jk = rowJ[s];
-			double dissimilarity = dissimilarity(ci, cj, iu, ju, ik, jk);
-			rowI[s] = distances[s][row] = dissimilarity;
-			ck.sum += dissimilarity - ik - jk;
-			cu.sum += dissimilarity;
-		}
-		slot[u] = row;
-		clusters[u] = cu;
-		insert(u);
-	}
-
-	private double dissimilarity(Cluster ci, Cluster cj, double iu, double ju, double ik, double jk) {
-		double lambda = lambda(ci, cj);
-		return lambda * (ik - length(iu)) + (1 - lambda) * (jk - length(ju));
-	}
+	protected abstract double[] branches(int a, int b);
 
 	/**
-	 * Gets the proportion of a given cluster according to another.
+	 * Replaces the distances from the subtree at {@code a} to every other subtree left, but {@code b}, by the distances
+	 * from the joined pair, in the order of the places.
 	 *
-	 * @param ci the cluster to get the proportion of
-	 * @param cj the cluster to take into account in the proportion
-	 *
-	 * @return the proportion of the cluster according to the other
+	 * @param a  the later place of the pair, which the joined pair takes
+	 * @param b  the earlier place of the pair
+	 * @param la the length of the branch from {@code a} to the new node, as computed for the distances
+	 * @param lb the length of the branch from {@code b} to the new node, as computed for the distances
 	 */
-	protected abstract double lambda(Cluster ci, Cluster cj);
+	protected abstract void reduce(int a, int b, double la, double lb);
 
 	/**
-	 * Gets the length corresponding to the given distance.
+	 * Gets the lengths of the branches from the last three subtrees to the last node.
 	 *
-	 * @param distance the distance to get the length of
-	 *
-	 * @return the length corresponding to the distance
+	 * @param i the first of the three places
+	 * @param j the second
+	 * @param k the third
+	 * @return the lengths of the branches to the subtrees at {@code i}, {@code j} and {@code k}
 	 */
-	protected abstract double length(double distance);
+	protected abstract double[] finish(int i, int j, int k);
 
 	private void finish(Tree tree) {
-		int i = live[0];
-		int j = live[1];
-		Cluster ci = clusters[i];
-		Cluster cj = clusters[j];
-		tree.add(new Edge(i, j, distance(i, j) - ci.excess - cj.excess));
+		if (left == 2) {
+			tree.add(new Edge(nodes[places[0]], nodes[places[1]], finish(places[0], places[1])));
+			return;
+		}
+		if (left < 2)
+			return;
+		int i = places[0], j = places[1], k = places[2];
+		double[] lengths = finish(i, j, k);
+		int u = next++;
+		tree.add(new Edge(u, nodes[i], written(i, lengths[0])));
+		tree.add(new Edge(u, nodes[j], written(j, lengths[1])));
+		tree.add(new Edge(u, nodes[k], written(k, lengths[2])));
 	}
 
 	/**
-	 * Represents a cluster as the amount of elements in it, the sum of its distances to the other clusters, and its
-	 * excess.
-	 * <p>
-	 * The excess is how much the distances from this cluster exceed the distances from its node, because the
-	 * reduction did not subtract the branch lengths (as in Saitou and Nei, 1987, eq. 5). It is subtracted from the
-	 * estimated length of the branch above the cluster, as Saitou and Nei do (for example, L_AB = L_(1-2)B − D_12/2).
-	 * It is zero for single profiles, and for the reductions that subtract the branch lengths.
+	 * Gets the length written in the tree for a branch to the subtree at a place, from the length computed for the
+	 * distances; by default, the same.
 	 */
-	protected final class Cluster {
+	protected double written(int place, double length) {
+		return length;
+	}
 
-		protected final int elements;
-		private double sum;
-		private double excess;
-
-		private Cluster(int elements) {
-			this.elements = elements;
-		}
-
+	/**
+	 * Gets the length of the branch between the only two profiles.
+	 */
+	protected double finish(int i, int j) {
+		return distance(i, j);
 	}
 
 }
