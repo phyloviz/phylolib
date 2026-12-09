@@ -24,3 +24,4 @@ Options:
                    --weights=<name>   lbr: ranks the profiles from the most central (harmonic|eburst) to recraft branches, as GrapeTree's MSTree V2 [default: harmonic]
                    --spr              nni: also improves the same tree by SPR and keeps the shorter tree, as FastME's -nB -s [default: false]
                    --gamma=<alpha>    jukescantor, kimura, f81, f84, tn93: rates of the sites follow a gamma distribution of shape alpha, as FastME's -g
+                   --threads=<n>      any command: computes the distances in n threads, for it and the commands after it; the results do not change [default: 1]

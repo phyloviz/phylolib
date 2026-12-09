@@ -56,6 +56,7 @@ public interface ICommand<T, R> {
 				long startTime = System.nanoTime();
 
 				Options options = parameters.options();
+				context.threads(options); // for this command and the ones that follow
 
 				// A matrix algorithm's distance scope must be known before its input
 				// is loaded so storage planning remains a typed data-layer concern.

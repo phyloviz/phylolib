@@ -26,6 +26,25 @@ public final class Context {
 
 	private static final MatrixStoragePlanner STORAGE = new MatrixStoragePlanner();
 
+	private int threads = 1;
+
+	/**
+	 * Sets the number of threads that compute the distances, if the options give one, for this command and the ones
+	 * that follow. The distances, and so the results, are the same whatever the number; only the time changes.
+	 *
+	 * @param options the options of a command
+	 * @throws IllegalArgumentException if the number is not positive
+	 */
+	public void threads(Options options) {
+		String value = options.remove(Option.THREADS);
+		if (value == null)
+			return;
+		int number = Integer.parseInt(value);
+		if (number < 1)
+			throw new IllegalArgumentException("--threads must be at least 1");
+		threads = number;
+	}
+
 	private Dataset dataset;
 	private Matrix matrix;
 	private Tree tree;
@@ -89,9 +108,9 @@ public final class Context {
 		if (matrix.stored())
 			return matrix;
 		return switch (storage) {
-			case DENSE -> matrix.store();
+			case DENSE -> matrix.store(threads);
 			case THRESHOLD_SPARSE -> matrix.bounded(((DistanceScope.Bounded) scope).maxDistance(), use,
-					Math.max(0, STORAGE.budget() - extra));
+					Math.max(0, STORAGE.budget() - extra), threads);
 			case ON_DEMAND -> matrix;
 		};
 	}
@@ -162,11 +181,9 @@ public final class Context {
 			// every distance is read before the file is opened, so that an undefined distance stops PhyloLib before it
 			// writes anything; kept when they fit, so that the commands that follow do not compute them again
 			if (STORAGE.fits(MatrixStoragePlanner.estimateDenseBytes(value.size(), value.symmetric())))
-				value = value.store();
+				value = value.store(threads);
 			else
-				for (int i = 0; i < value.size(); i++)
-					for (int j = 0; j < (value.symmetric() ? i : value.size()); j++)
-						value.distance(i, j);
+				value.check(threads);
 		}
 		matrix = value;
 		IWriter.write(options, matrix, Data.MATRIX);

@@ -19,7 +19,8 @@ public enum Option {
     SHORTCUT('\0', Format.NATURAL_OR_AUTO),
     WEIGHTS('\0', Format.NAME, "harmonic"),
     SPR('\0', Format.FLAG, "false"),
-    GAMMA('\0', Format.POSITIVE);
+    GAMMA('\0', Format.POSITIVE),
+    THREADS('\0', Format.NATURAL);
 
     private final String alias;
     private final Format format;

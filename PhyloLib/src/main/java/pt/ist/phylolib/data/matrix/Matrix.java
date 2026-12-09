@@ -1,5 +1,7 @@
 package pt.ist.phylolib.data.matrix;
 
+import java.util.function.IntConsumer;
+
 public class Matrix {
 
     private final boolean symmetric;
@@ -108,18 +110,60 @@ public class Matrix {
      * @return a matrix with the same distances, kept in memory
      */
     public Matrix store() {
+        return store(1);
+    }
+
+    /**
+     * Gets this matrix with every distance kept in memory, as {@link #store()}, computing the rows in the given number
+     * of threads; the distances, and any exception, are the same as in one thread.
+     *
+     * @param threads the number of threads
+     * @return a matrix with the same distances, kept in memory
+     */
+    public Matrix store(int threads) {
         if (stored())
             return this;
         int size = size();
         double[][] values = new double[size][];
-        for (int i = 0; i < size; i++) {
-            int columns = symmetric ? i : size;
-            values[i] = new double[columns];
-            for (int j = 0; j < columns; j++)
-                if (i != j)
-                    values[i][j] = distance.get(i, j);
-        }
+        if (threads <= 1)
+            // the loop of one thread, as before, without the indirection of the rows of several
+            for (int i = 0; i < size; i++)
+                values[i] = row(i);
+        else
+            Rows.compute(size, threads, i -> values[i] = row(i), i -> { });
         return new Matrix(symmetric, ids, values, distanceScope).describedAs(kind);
+    }
+
+    private double[] row(int i) {
+        int columns = symmetric ? i : size();
+        double[] row = new double[columns];
+        for (int j = 0; j < columns; j++)
+            if (i != j)
+                row[j] = distance.get(i, j);
+        return row;
+    }
+
+    /**
+     * Reads every distance of this matrix once, in the given number of threads, without keeping them, so that an
+     * exception a distance throws, the same as in one thread, is thrown before any of them is used.
+     *
+     * @param threads the number of threads
+     */
+    public void check(int threads) {
+        if (stored())
+            return;
+        int size = size();
+        if (threads <= 1)
+            for (int i = 0; i < size; i++)
+                read(i);
+        else
+            Rows.compute(size, threads, this::read, i -> { });
+    }
+
+    private void read(int i) {
+        for (int j = 0; j < (symmetric ? i : size()); j++)
+            if (i != j)
+                distance.get(i, j);
     }
 
     /**
@@ -134,39 +178,71 @@ public class Matrix {
      * @throws IllegalStateException if the distances kept do not fit in the budget
      */
     public Matrix bounded(double threshold, MatrixUse check, long budget) {
-        if (!stored()) {
-            int size = size();
-            int[][] columns = new int[size][];
-            double[][] values = new double[size][];
+        return bounded(threshold, check, budget, 1);
+    }
+
+    /**
+     * Gets this matrix with only the distances up to the given one kept in memory, as
+     * {@link #bounded(double, MatrixUse, long)}, computing the rows in the given number of threads; the distances, the
+     * checks that fail and the memory counted are the same as in one thread.
+     *
+     * @param threshold the largest distance kept
+     * @param check     checks each distance computed
+     * @param budget    the number of bytes the distances kept may take
+     * @param threads   the number of threads
+     * @return a matrix with the distances up to the threshold
+     * @throws IllegalStateException if the distances kept do not fit in the budget
+     */
+    public Matrix bounded(double threshold, MatrixUse check, long budget, int threads) {
+        if (stored())
+            return this;
+        int size = size();
+        int[][] columns = new int[size][];
+        double[][] values = new double[size][];
+        long[] bytes = { 0 };
+        IntConsumer account = i -> {
+            // in the order of the rows, as in one thread
+            bytes[0] += 32 + 12L * columns[i].length;
+            if (bytes[0] > budget)
+                throw new IllegalStateException(String.format(java.util.Locale.ROOT, "Not enough memory: the "
+                        + "pairs of profiles at most %s apart need more than %s, the budget, %d%% of the maximum "
+                        + "Java heap. Run Java with a larger maximum heap, as in java -Xmx16g -jar ..., or use a "
+                        + "smaller level.", threshold, MatrixStoragePlanner.format(budget),
+                        Math.round(MatrixStoragePlanner.HEAP_FRACTION * 100)));
+        };
+        if (threads <= 1) {
             int[] keptColumns = new int[size];
             double[] keptValues = new double[size];
-            long bytes = 0;
             for (int i = 0; i < size; i++) {
-                int count = 0;
-                int row = symmetric ? i : size;
-                for (int j = 0; j < row; j++) {
-                    double value = i == j ? 0 : distance.get(i, j);
-                    if (j < i)
-                        check.check(ids, i, j, value);
-                    if (value <= threshold) {
-                        keptColumns[count] = j;
-                        keptValues[count] = value;
-                        count++;
-                    }
-                }
-                columns[i] = java.util.Arrays.copyOf(keptColumns, count);
-                values[i] = java.util.Arrays.copyOf(keptValues, count);
-                bytes += 32 + 12L * count;
-                if (bytes > budget)
-                    throw new IllegalStateException(String.format(java.util.Locale.ROOT, "Not enough memory: the "
-                            + "pairs of profiles at most %s apart need more than %s, the budget, %d%% of the maximum "
-                            + "Java heap. Run Java with a larger maximum heap, as in java -Xmx16g -jar ..., or use a "
-                            + "smaller level.", threshold, MatrixStoragePlanner.format(budget),
-                            Math.round(MatrixStoragePlanner.HEAP_FRACTION * 100)));
+                bounded(i, threshold, check, columns, values, keptColumns, keptValues);
+                account.accept(i);
             }
-            return new ThresholdSparseMatrix(symmetric, ids, columns, values, threshold).describedAs(kind);
+        } else {
+            // one buffer of each per thread, reused for its rows
+            ThreadLocal<int[]> columnBuffers = ThreadLocal.withInitial(() -> new int[size]);
+            ThreadLocal<double[]> valueBuffers = ThreadLocal.withInitial(() -> new double[size]);
+            Rows.compute(size, threads, i -> bounded(i, threshold, check, columns, values, columnBuffers.get(),
+                    valueBuffers.get()), account);
         }
-        return this;
+        return new ThresholdSparseMatrix(symmetric, ids, columns, values, threshold).describedAs(kind);
+    }
+
+    private void bounded(int i, double threshold, MatrixUse check, int[][] columns, double[][] values,
+                         int[] keptColumns, double[] keptValues) {
+        int count = 0;
+        int row = symmetric ? i : size();
+        for (int j = 0; j < row; j++) {
+            double value = i == j ? 0 : distance.get(i, j);
+            if (j < i)
+                check.check(ids, i, j, value);
+            if (value <= threshold) {
+                keptColumns[count] = j;
+                keptValues[count] = value;
+                count++;
+            }
+        }
+        columns[i] = java.util.Arrays.copyOf(keptColumns, count);
+        values[i] = java.util.Arrays.copyOf(keptValues, count);
     }
 
     /**

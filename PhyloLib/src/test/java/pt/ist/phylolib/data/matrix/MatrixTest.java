@@ -86,4 +86,51 @@ public class MatrixTest {
 		assertTrue(exception.getMessage().contains("-Xmx"));
 	}
 
+	private static String[] ids(int size) {
+		String[] ids = new String[size];
+		for (int i = 0; i < size; i++)
+			ids[i] = "p" + i;
+		return ids;
+	}
+
+	@Test
+	public void store_InThreads_SameDistances() {
+		int size = 400; // enough pairs to use the threads
+		Matrix lazy = new Matrix(true, ids(size), (i, j) -> Math.sqrt(i * 31.0 + j) / (i + 1));
+		Matrix one = lazy.store(1);
+		Matrix four = lazy.store(4);
+		for (int i = 0; i < size; i++)
+			for (int j = 0; j < size; j++)
+				assertEquals(Double.doubleToRawLongBits(four.distance(i, j)), Double.doubleToRawLongBits(one.distance(i, j)));
+	}
+
+	@Test
+	public void store_InThreads_ThrowsTheFirstFailureInOrder() {
+		int size = 400;
+		Matrix lazy = new Matrix(true, ids(size), (i, j) -> {
+			if ((i == 250 && j == 3) || (i == 390 && j == 1) || (i == 251 && j == 0))
+				throw new IllegalArgumentException(i + "," + j);
+			return 1;
+		});
+		for (int threads : new int[] { 1, 2, 4, 8 })
+			for (int run = 0; run < 5; run++)
+				assertEquals(expectThrows(IllegalArgumentException.class, () -> lazy.store(threads)).getMessage(), "250,3");
+	}
+
+	@Test
+	public void bounded_InThreads_SameDistancesAndMemory() {
+		int size = 300;
+		Matrix lazy = new Matrix(true, ids(size), (i, j) -> (i * 7 + j * 3) % 11);
+		Matrix one = lazy.bounded(4, new MatrixUse() { }, Long.MAX_VALUE, 1);
+		Matrix three = lazy.bounded(4, new MatrixUse() { }, Long.MAX_VALUE, 3);
+		for (int i = 0; i < size; i++)
+			for (int j = 0; j < size; j++)
+				assertEquals(three.distance(i, j), one.distance(i, j));
+		long budget = 100_000;
+		String message = expectThrows(IllegalStateException.class, () -> lazy.bounded(4, new MatrixUse() { }, budget, 1))
+				.getMessage();
+		assertEquals(expectThrows(IllegalStateException.class, () -> lazy.bounded(4, new MatrixUse() { }, budget, 3))
+				.getMessage(), message);
+	}
+
 }

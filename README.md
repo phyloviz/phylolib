@@ -59,6 +59,7 @@ Options:
                    --weights=<name>   lbr: ranks the profiles from the most central (harmonic|eburst) to recraft branches, as GrapeTree's MSTree V2 [default: harmonic]
                    --spr              nni: also improves the same tree by SPR and keeps the shorter tree, as FastME's -nB -s [default: false]
                    --gamma=<alpha>    jukescantor, kimura, f81, f84, tn93: rates of the sites follow a gamma distribution of shape alpha, as FastME's -g
+                   --threads=<n>      any command: computes the distances in n threads, for it and the commands after it; the results do not change [default: 1]
 ```
 
 ### Commands
@@ -94,6 +95,7 @@ command uses the result of the one before. A command writes its result only if i
 | `--weights=<name>` | `lbr` | how `lbr` ranks the profiles from the most central, `harmonic` or `eburst`, as for `--tiebreak` | harmonic |
 | `--spr` | `nni` | also improves the same starting tree by SPR, and keeps the shorter of the two, as FastME's `-nB -s` | off |
 | `--gamma=<α>` | `jukescantor`, `kimura`, `f81`, `f84`, `tn93` | lets the rates of the sites vary, following a gamma distribution of shape α (Jin and Nei 1990): the smaller α, the more the rates vary; as FastME's `-g` | equal rates |
+| `--threads=<n>` | any command | computes the distances in n threads, for this command and the ones after it; the distances, trees and messages are the same as with one thread, only faster (see [Memory](#memory)) | 1 |
 | `-l`, `--lvs=<n>` | `goeburst` | the level ℓ: links only profiles differing at no more than this many loci; each connected group is a clonal complex. Ties are broken as in PHYLOViZ (see below) | 3 |
 | `-f`, `--force-dense` | `algorithm`, `optimization` | keeps every distance in memory even when the estimate exceeds the memory budget (see [Memory](#memory)) | off |
 
@@ -220,7 +222,15 @@ three ways:
 | `goeburstfullmst`, which reads every pair a few times and in order | every distance, each computed once | none: each distance is computed when it is read | stops with an error |
 | `sl`, `cl`, `upgma`, `wpgma`, `upgmc`, `wpgmc`, `saitounei`, `studierkepler`, `unj`, `edmonds`, and `optimization` `lbr`, `nni` and `spr`, which copy every distance into their own tables | every distance, each computed once | none: each distance is computed as the command copies it, if its own tables fit; otherwise it stops with an error | stops with an error |
 
-The distances kept are passed on to the commands that follow, which do not compute them again. `--force-dense` keeps
+The distances kept are passed on to the commands that follow, which do not compute them again. With `--threads=n`,
+they are computed in n threads, each row of the matrix by one thread; the distances are the same, and an error, such
+as an undefined distance, names the same pair as with one thread. The algorithms themselves run in one thread, so the
+trees do not depend on the number of threads. For example, on a computer with 8 cores:
+
+```
+phylolib distance tn93 --threads=8 --dataset=fasta:alignment.fasta : algorithm studierkepler --out=newick:tn93.nwk
+```
+ `--force-dense` keeps
 every distance whatever the estimate. Writing a matrix with `--out` reads every distance before the file is opened, so
 that a distance that cannot be computed, such as a corrected distance between saturated sequences, stops PhyloLib
 before it writes anything.
