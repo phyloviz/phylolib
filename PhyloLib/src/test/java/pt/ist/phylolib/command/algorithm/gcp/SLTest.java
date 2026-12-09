@@ -53,19 +53,20 @@ public class SLTest {
 						{ 3.0, 3.0, 3.0, 3.0, 3.0 },
 						{ 3.0, 2.0, 3.0, 3.0, 3.0, 3.0 },
 						{ 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0 } },
+						// the trees of SciPy's linkage, ties included
 						new Edge(8, 1, 1),
 						new Edge(8, 6, 1),
 						new Edge(9, 2, 1),
 						new Edge(9, 3, 1),
-						new Edge(10, 7, 1.5),
+						new Edge(10, 0, 1.5),
 						new Edge(10, 8, 0.5),
 						new Edge(11, 9, 0.5),
 						new Edge(11, 10, 0),
-						new Edge(12, 5, 1.5),
+						new Edge(12, 4, 1.5),
 						new Edge(12, 11, 0),
-						new Edge(13, 4, 1.5),
+						new Edge(13, 5, 1.5),
 						new Edge(13, 12, 0),
-						new Edge(14, 0, 1.5),
+						new Edge(14, 7, 1.5),
 						new Edge(14, 13, 0) }
 		};
 	}
