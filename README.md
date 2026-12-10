@@ -20,7 +20,7 @@ Docker support, and a Nextflow pipeline for reproducible and containerized execu
 A pre-built [Docker image](https://hub.docker.com/r/phyloviz/phylolib) is available on Docker Hub.
 
 The unit tests and benchmarks developed for this library are available in
-the [test folder](https://github.com/phyloviz/phylolib/tree/master/PhyloLib/src/test/java/pt/ist/phylolib) of the code.
+the [test folder](https://github.com/phyloviz/phylolib/tree/master/PhyloLib/src/test/java/net/phyloviz/phylolib) of the code.
 
 The Javadoc documentation of the library can be found [here](https://phyloviz.github.io/phylolib/).
 

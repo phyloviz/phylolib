@@ -3,7 +3,7 @@ plugins {
     id 'application'
 }
 
-group 'pt.ist.phylolib'
+group 'net.phyloviz.phylolib'
 version '1.0.0'
 
 java {
@@ -21,7 +21,7 @@ repositories {
     mavenCentral()
 }
 
-def mainClassName = "pt.ist.phylolib.Main"
+def mainClassName = "net.phyloviz.phylolib.Main"
 
 application {
     mainClass = mainClassName
