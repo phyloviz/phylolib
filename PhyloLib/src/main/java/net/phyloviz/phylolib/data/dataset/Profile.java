@@ -36,8 +36,8 @@ public final class Profile {
 
 	/**
 	 * Creates a profile corresponding to the given id and loci represented by allele calls, read with
-	 * {@link AlleleCalls}. Missing codes and unrecognised values become missing calls, and so does an allele whose
-	 * label does not fit in an {@code int}.
+	 * {@link AlleleCalls}. Missing codes become missing calls, and so does an allele that is not a number or whose
+	 * number does not fit in an {@code int}.
 	 *
 	 * @param id   the id of this profile
 	 * @param loci the allele calls composing the loci of this profile
@@ -52,7 +52,7 @@ public final class Profile {
 
 	private static Integer allele(String value) {
 		AlleleCalls.Call call = AlleleCalls.parse(value);
-		if (call.kind() != AlleleCalls.Kind.ALLELE)
+		if (!call.numbered())
 			return null;
 		try {
 			return Integer.valueOf(call.allele());

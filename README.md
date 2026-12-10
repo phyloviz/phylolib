@@ -251,11 +251,14 @@ after its shortcuts.
 ### Allelic profiles and missing calls
 
 In `ml` datasets each line is a profile id followed by one allele call per locus, separated by tabs; a first line
-without any allele is a header and is skipped. Alleles are non-negative integers, also written as `INF-12` or `*12`
-(leading zeros are ignored). The allele `0` and the codes `-`, `?`, `N`, `NA`, `LNF`, `PLNF`, `ASM`, `ALM`, `NIPH`,
-`NIPHEM`, `PLOT3`, `PLOT5`, `LOTSC` and `PAMA` (in any case), as well as an empty field, are missing calls. Any other
-value is treated as a missing call at that locus and reported as unrecognised. A profile without any called locus is
-ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
+without any numbered allele is a header and is skipped. The allele `0` and the codes `-`, `?`, `N`, `NA`, `LNF`,
+`PLNF`, `ASM`, `ALM`, `NIPH`, `NIPHEM`, `PLOT3`, `PLOT5`, `LOTSC` and `PAMA` (in any case), as well as an empty field,
+are missing calls. Numbered alleles are non-negative integers, also written as `INF-12` or `*12` (leading zeros are
+ignored). Any other value is an allele label, such as a hashed allele (for example from chewBBACA's
+`--hash-profiles`), compared exactly as written: `aB` and `Ab` are different alleles, as hashes in Base64 can be.
+PhyloLib reports how many calls are labels rather than numbers, with examples, so that a typing mistake in numbered
+data can be seen. A file of hashed profiles needs a header line, or its first profile is read as one. A profile
+without any called locus is ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
 
 `distance hamming` compares only the loci called in both profiles and counts those that differ (pairwise deletion),
 so a missing call never adds to the distance. `distance asymmetric` compares only the loci called in the second
@@ -323,9 +326,17 @@ MSTree V2 (Zhou et al., 2018) is built in PhyloLib from four steps, each usable 
    the lengths GrapeTree writes.
 
 Each step follows the corresponding function of GrapeTree's `grapetree/module/MSTrees.py`, including the rounding of
-its internal lengths and its single-precision arithmetic, and the whole pipeline gives the same tree as GrapeTree with
-its Edmonds program on simulated datasets with missing calls and repeated profiles. Without that program GrapeTree
-falls back to another implementation, which can give a different tree.
+its internal lengths and its single-precision arithmetic. Where profiles are equally central, or edges equally long,
+PhyloLib takes them in the order of the input, while GrapeTree first sorts the distinct profiles by their allele labels
+read as text (the last locus first). When there are no such ties, as is usual with cgMLST, the whole pipeline gives
+the same tree as GrapeTree 3.0 with its Edmonds program: so it did for 1200 cgMLST profiles, 865 *Listeria* cgMLST
+profiles with missing calls, and simulated profiles with missing calls and repeated profiles. With
+many ties, as with 7-locus MLST, the tree can differ from GrapeTree's; given the profiles in the order in which
+GrapeTree sorts them, it is again the same. With `--tiebreak=eburst` and `lbr --weights=eburst` (GrapeTree's
+`-m MSTree --heuristic eBurst --recraft`) the recrafting can also differ where GrapeTree's likelihood test is nearly
+tied, because GrapeTree computes it in single precision with NumPy, whose logarithms may differ in the last digit
+from one processor to another, and PhyloLib in double precision. Without its Edmonds program GrapeTree falls back to
+another implementation, which can give a different tree.
 
 `edmonds` uses the version of Edmonds' algorithm that Tarjan (1977) gave for dense graphs, as GrapeTree's Edmonds
 program does, with the corrections of Camerini et al. (1979): the graph of a distance matrix is complete, so each

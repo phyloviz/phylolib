@@ -7,6 +7,7 @@ import net.phyloviz.phylolib.cli.Options;
 import java.util.stream.Stream;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNull;
 
@@ -90,12 +91,30 @@ public class MLTest {
 	}
 
 	@Test
-	public void parse_UnrecognisedValue_MissingAndProfileKept() {
-		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb\tc", "1\t1\t2\t3", "2\tx\t2\t3"), new Options());
+	public void parse_TextValue_AlleleLabel() {
+		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb\tc", "1\t1\t2\t3", "2\tx\t2\t3", "3\tx\t2\t3"),
+				new Options());
 
-		assertEquals(dataset.size(), 2);
-		assertNull(dataset.profile(1).locus(0));
+		assertEquals(dataset.size(), 3);
+		assertNotNull(dataset.profile(1).locus(0));
+		assertNotEquals(dataset.profile(1).locus(0), dataset.profile(0).locus(0));
+		assertEquals(dataset.profile(2).locus(0), dataset.profile(1).locus(0));
+	}
+
+	@Test
+	public void parse_HashedAlleles_ComparedAsWritten() {
+		Dataset dataset = new ML().parse(Stream.of("FILE\tl1\tl2",
+				"g1\tc4ca4238a0b923820dcc509a6f75849b\txMpCOKC5I4INzFCab3WEmw==",
+				"g2\tc81e728d9d4c2f636f067f89cc14862c\txMpCOKC5I4INzFCab3WEmw==",
+				"g3\tc4ca4238a0b923820dcc509a6f75849b\tXmPcokc5i4inZfcAB3weMW==",
+				"g4\tLNF\t-"), new Options());
+
+		assertEquals(dataset.size(), 3);
+		assertEquals(dataset.profile(0).id(), "g1");
+		assertNotEquals(dataset.profile(1).locus(0), dataset.profile(0).locus(0));
+		assertEquals(dataset.profile(2).locus(0), dataset.profile(0).locus(0));
 		assertEquals(dataset.profile(1).locus(1), dataset.profile(0).locus(1));
+		assertNotEquals(dataset.profile(2).locus(1), dataset.profile(0).locus(1));
 	}
 
 	@Test

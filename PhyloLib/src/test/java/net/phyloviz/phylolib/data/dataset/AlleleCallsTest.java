@@ -4,7 +4,10 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNull;
+import static org.testng.Assert.assertTrue;
 
 public class AlleleCallsTest {
 
@@ -28,6 +31,7 @@ public class AlleleCallsTest {
 
 		assertEquals(call.kind(), AlleleCalls.Kind.ALLELE);
 		assertEquals(call.allele(), allele);
+		assertTrue(call.numbered());
 	}
 
 	@DataProvider
@@ -48,13 +52,26 @@ public class AlleleCallsTest {
 	}
 
 	@DataProvider
-	public Object[][] unrecognised() {
-		return new Object[][] { { "x" }, { "-5" }, { "1.5" }, { "1_2" }, { "INF-" }, { "a1" } };
+	public Object[][] labels() {
+		return new Object[][] {
+				{ "x", "x" }, { "-5", "-5" }, { "1.5", "1.5" }, { "1_2", "1_2" }, { "INF-", "INF-" }, { "a1", "a1" },
+				{ "c4ca4238a0b923820dcc509a6f75849b", "c4ca4238a0b923820dcc509a6f75849b" },
+				{ " xMpCOKC5I4INzFCab3WEmw== ", "xMpCOKC5I4INzFCab3WEmw==" }
+		};
 	}
 
-	@Test(dataProvider = "unrecognised")
-	public void parse_Unrecognised_Unrecognised(String value) {
-		assertEquals(AlleleCalls.parse(value).kind(), AlleleCalls.Kind.UNRECOGNISED);
+	@Test(dataProvider = "labels")
+	public void parse_OtherValue_LabelAsWritten(String value, String allele) {
+		AlleleCalls.Call call = AlleleCalls.parse(value);
+
+		assertEquals(call.kind(), AlleleCalls.Kind.ALLELE);
+		assertEquals(call.allele(), allele);
+		assertFalse(call.numbered());
+	}
+
+	@Test
+	public void parse_LabelsDifferingInCase_Different() {
+		assertNotEquals(AlleleCalls.parse("aB3").allele(), AlleleCalls.parse("Ab3").allele());
 	}
 
 }
