@@ -57,7 +57,8 @@ public final class JukesCantor extends Correction {
 		// -3/4 · ln(1 - 4/3 · p) is only defined for 0 ≤ p < 3/4
 		if (!(distance >= 0 && distance < 0.75))
 			throw new UndefinedDistanceException(String.format(UNDEFINED, distance));
-		return gamma.log(3.0 / 4.0, 1 - 4.0 / 3.0 * distance);
+		// adding 0.0 turns the −0.0 of −¾ ln 1, for p = 0, into 0.0, and changes no other value
+		return gamma.log(3.0 / 4.0, 1 - 4.0 / 3.0 * distance) + 0.0;
 	}
 
 }

@@ -29,9 +29,9 @@ public abstract class DatasetParser implements IReader<Dataset> {
 			if (profile == null)
 				continue;
 			if (profile.size() <= 1 || (!profiles.isEmpty() && profile.size() != profiles.getFirst().size()))
-				Log.warning(INVALID, profile.id());
+				Log.warning(INVALID, Log.shorten(profile.id()));
 			else if (profile.missing() == profile.size())
-				Log.warning(NO_CALLS, profile.id());
+				Log.warning(NO_CALLS, Log.shorten(profile.id()));
 			else
 				profiles.add(profile);
 		}

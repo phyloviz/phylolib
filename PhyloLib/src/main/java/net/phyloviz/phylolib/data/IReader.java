@@ -4,12 +4,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import net.phyloviz.phylolib.cli.Data;
 import net.phyloviz.phylolib.cli.Options;
+import net.phyloviz.phylolib.exception.FileException;
 import net.phyloviz.phylolib.exception.MissingInputException;
 import net.phyloviz.phylolib.logging.Log;
 import net.phyloviz.phylolib.data.matrix.DistanceScope;
 import net.phyloviz.phylolib.data.matrix.Matrix;
 import net.phyloviz.phylolib.data.matrix.MatrixParser;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
@@ -25,7 +28,6 @@ public interface IReader<T> {
     String READ = "%s reading file '%s'";
     String STARTED = "Started";
     String FINISHED = "Finished";
-    String FAILED = "Failed";
     Logger log = LoggerFactory.getLogger(IReader.class);
 
     /**
@@ -35,6 +37,10 @@ public interface IReader<T> {
      * value for this data type.
      * <p>
      * If the previous value is null, then throws a MissingInputException.
+     * <p>
+     * If the option names a file that cannot be read, or that holds no valid
+     * data of this type, then throws a {@link FileException}, so that PhyloLib
+     * stops instead of going on without the input it was given.
      *
      * @param options  the options to search for the specific option
      * @param previous the previous value for this data type
@@ -45,6 +51,8 @@ public interface IReader<T> {
      * @throws MissingInputException if the input is not provided in the given
      *                               options and the previous value for this data
      *                               type is null
+     * @throws FileException         if the file given cannot be read, or holds no
+     *                               valid data of this type
      */
     @SuppressWarnings("unchecked")
     static <T> T read(Options options, T previous, Data data)
@@ -55,17 +63,16 @@ public interface IReader<T> {
             if (file != null) {
                 Path path = file.path();
                 Log.info(READ, STARTED, path);
+                T result;
                 try (Stream<String> lines = Files.lines(path)) {
-                    T result = ((IReader<T>) file.processor()).parse(lines, options);
-                    if (result != null) {
-                        Log.info(READ, FINISHED, path);
-                        return result;
-                    }
-                    Log.warning(READ, FAILED, path);
-                } catch (Exception exception) {
-                    Log.warning(READ, FAILED, path);
-                    Log.exception(exception);
+                    result = ((IReader<T>) file.processor()).parse(lines, options);
+                } catch (IOException | UncheckedIOException exception) {
+                    throw FileException.reading(path, exception);
                 }
+                if (result == null)
+                    throw FileException.invalid(path, data);
+                Log.info(READ, FINISHED, path);
+                return result;
             }
         }
 
@@ -76,7 +83,9 @@ public interface IReader<T> {
 
     /**
      * Reads a matrix using an explicit distance scope without overloading the
-     * generic reader API with matrix-only state.
+     * generic reader API with matrix-only state. It fails as {@link #read}
+     * does: a {@link FileException} for a file that cannot be read or holds
+     * no valid matrix.
      */
     static Matrix readMatrix(Options options, Matrix previous, DistanceScope requiredScope, boolean forceDense,
                              java.util.function.IntToLongFunction extra)
@@ -87,19 +96,16 @@ public interface IReader<T> {
             if (file != null) {
                 Path path = file.path();
                 Log.info(READ, STARTED, path);
+                Matrix result;
                 try (Stream<String> lines = Files.lines(path)) {
-                    Matrix result = ((MatrixParser) file.processor()).parse(lines, requiredScope, forceDense, extra);
-                    if (result != null) {
-                        Log.info(READ, FINISHED, path);
-                        return result;
-                    }
-                    Log.warning(READ, FAILED, path);
-                } catch (IllegalStateException exception) {
-                    throw exception;
-                } catch (Exception exception) {
-                    Log.warning(READ, FAILED, path);
-                    Log.exception(exception);
+                    result = ((MatrixParser) file.processor()).parse(lines, requiredScope, forceDense, extra);
+                } catch (IOException | UncheckedIOException exception) {
+                    throw FileException.reading(path, exception);
                 }
+                if (result == null)
+                    throw FileException.invalid(path, Data.MATRIX);
+                Log.info(READ, FINISHED, path);
+                return result;
             }
         }
 

@@ -5,6 +5,7 @@ import net.phyloviz.phylolib.cli.Command;
 import net.phyloviz.phylolib.command.ICommand;
 import net.phyloviz.phylolib.data.Context;
 import net.phyloviz.phylolib.exception.ArgumentException;
+import net.phyloviz.phylolib.exception.FileException;
 import net.phyloviz.phylolib.exception.UndefinedDistanceException;
 import net.phyloviz.phylolib.logging.Log;
 
@@ -40,7 +41,7 @@ public class Main {
 					System.out.flush();
 				}
 			return 0;
-		} catch (ArgumentException | UndefinedDistanceException exception) {
+		} catch (ArgumentException | UndefinedDistanceException | FileException exception) {
 			Log.error(exception.getMessage());
 		} catch (Exception exception) {
 			Log.exception(exception);

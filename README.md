@@ -230,10 +230,10 @@ trees do not depend on the number of threads. For example, on a computer with 8 
 ```
 phylolib distance tn93 --threads=8 --dataset=fasta:alignment.fasta : algorithm studierkepler --out=newick:tn93.nwk
 ```
- `--force-dense` keeps
-every distance whatever the estimate. Writing a matrix with `--out` reads every distance before the file is opened, so
-that a distance that cannot be computed, such as a corrected distance between saturated sequences, stops PhyloLib
-before it writes anything.
+
+With `--force-dense`, `algorithm` and `optimization` keep every distance whatever the estimate, and may then run out
+of memory. Writing a matrix with `--out` reads every distance before the file is opened, so that a distance that
+cannot be computed, such as a corrected distance between saturated sequences, stops PhyloLib before it writes anything.
 
 The maximum Java heap is set with `-Xmx`; by default, Java takes a quarter of the memory of the computer. For example,
 with 16 GB for PhyloLib:

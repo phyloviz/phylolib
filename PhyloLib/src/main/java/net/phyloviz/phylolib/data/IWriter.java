@@ -3,10 +3,12 @@ package net.phyloviz.phylolib.data;
 import net.phyloviz.phylolib.cli.Data;
 import net.phyloviz.phylolib.cli.Option;
 import net.phyloviz.phylolib.cli.Options;
+import net.phyloviz.phylolib.exception.FileException;
 import net.phyloviz.phylolib.logging.Log;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +25,6 @@ public interface IWriter<T> {
     String WRITE = "%s writing file '%s'";
     String STARTED = "Started";
     String FINISHED = "Finished";
-    String FAILED = "Failed";
 
     /**
      * Converts the data to a String (In-Memory).
@@ -43,6 +44,16 @@ public interface IWriter<T> {
         writer.write(content);
     }
 
+    /**
+     * Writes the given value to the file named by the {@code --out} option, if there is one.
+     *
+     * @param options the options to search for the {@code --out} option
+     * @param value   the value to write
+     * @param data    the data type of the value
+     * @param <T>     the type of the value
+     * @throws FileException if the file cannot be written, such as a file in a folder that does not exist, so that
+     *                       PhyloLib stops with an error instead of reporting success
+     */
     @SuppressWarnings("unchecked")
     static <T> void write(Options options, T value, Data data) {
         String output = options.remove(Option.OUT);
@@ -60,9 +71,8 @@ public interface IWriter<T> {
             IWriter<T> processor = (IWriter<T>) file.processor();
             processor.streamParse(value, writer);
             Log.info(WRITE, FINISHED, path);
-        } catch (Exception exception) {
-            Log.warning(WRITE, FAILED, path);
-            exception.printStackTrace();
+        } catch (IOException | UncheckedIOException exception) {
+            throw FileException.writing(path, exception);
         }
     }
 }
