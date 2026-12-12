@@ -24,6 +24,30 @@ the [test folder](https://github.com/phyloviz/phylolib/tree/master/PhyloLib/src/
 
 The Javadoc documentation of the library can be found [here](https://phyloviz.github.io/phylolib/).
 
+## Contents
+
+- [Choosing a consistent path](#choosing-a-consistent-path)
+- [Usage](#usage)
+  - [Commands](#commands)
+  - [Options](#options)
+  - [Examples](#examples)
+  - [goeBURST](#goeburst)
+  - [Memory](#memory)
+  - [Allelic profiles and missing calls](#allelic-profiles-and-missing-calls)
+  - [Filtering loci and isolates](#filtering-loci-and-isolates)
+  - [Branch lengths](#branch-lengths)
+  - [GrapeTree's MSTree V2](#grapetrees-mstree-v2)
+  - [Aligned sequences](#aligned-sequences)
+  - [Neighbour joining and hierarchical clustering](#neighbour-joining-and-hierarchical-clustering)
+  - [Improving neighbour-joining trees](#improving-neighbour-joining-trees)
+  - [Distance bounds and certain clusters](#distance-bounds-and-certain-clusters)
+  - [Warnings about combinations](#warnings-about-combinations)
+- [Installation](#installation)
+- [Testing](#testing)
+- [Docker](#docker)
+- [Nextflow pipeline](#nextflow-pipeline)
+- [License](#license)
+
 ## Choosing a consistent path
 
 ![PhyloLib's two pipelines, for allelic profiles and for aligned sequences, from the input to the output](images/overview.png)
