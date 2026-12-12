@@ -24,6 +24,30 @@ the [test folder](https://github.com/phyloviz/phylolib/tree/master/PhyloLib/src/
 
 The Javadoc documentation of the library can be found [here](https://phyloviz.github.io/phylolib/).
 
+## Choosing a consistent path
+
+![PhyloLib's two pipelines, for allelic profiles and for aligned sequences, from the input to the output](images/overview.png)
+
+The figure shows the two pipelines, for allelic profiles (left) and for aligned sequences or SNP matrices (right).
+Each row is a step, from the input at the top to the result at the bottom, and each box names the PhyloLib command or
+option for that step; follow one column down to choose a combination that fits together.
+
+- **Blue boxes** are consistent paths.
+- **Orange boxes** run, but rest on a strong assumption: counting a missing call as a difference, or a strict
+  molecular clock for UPGMA and WPGMA.
+- **Red text** marks where PhyloLib warns or stops, such as a Jukes-Cantor correction of allelic distances, or of a
+  proportion of 3/4 or more.
+- **Green boxes** are the certain and possible clusters of `cluster bounds`, between which the true clusters lie
+  whatever the missing calls are.
+- **Dashed boxes** are optional or skipped steps; grey boxes are data.
+
+The sections below explain each step: [missing calls](#allelic-profiles-and-missing-calls),
+[filtering](#filtering-loci-and-isolates), [MSTree V2](#grapetrees-mstree-v2),
+[aligned sequences](#aligned-sequences), [neighbour joining and hierarchical
+clustering](#neighbour-joining-and-hierarchical-clustering), [NNI and SPR](#improving-neighbour-joining-trees),
+[distance bounds](#distance-bounds-and-certain-clusters) and the [warnings](#warnings-about-combinations) PhyloLib
+gives for combinations that do not fit.
+
 ## Usage
 
 A PhyloLib run is one or more commands joined by `:`. Each command is written as its name, its type and its options:
@@ -245,8 +269,10 @@ java -Xmx16g -jar build/libs/PhyloLib-1.0.0.jar distance hamming --dataset=ml:pr
 
 As a guide, a symmetric matrix of 10 000 profiles takes 400 MB; neighbour joining and the hierarchical clusterings
 keep another 400 MB, and UNJ 800 MB. `edmonds` without `--tiebreak` and `--shortcut` keeps at most 12 bytes for
-every ordered pair of profiles (1.2 GB for 10 000 profiles); MSTree V2 keeps them only for the distinct profiles left
-after its shortcuts.
+every ordered pair of profiles (1.2 GB for 10 000 profiles). MSTree V2 (`--tiebreak` or `--shortcut`) copies the
+distances as GrapeTree does, which takes about 24 bytes for every ordered pair of profiles besides the matrix (2.4 GB
+for 10 000 profiles, 9.6 GB for 20 000), and then 12 bytes for every ordered pair of the distinct profiles left after
+its shortcuts. For example, MSTree V2 of 5000 simulated cgMLST profiles ran with a heap of 1 GB.
 
 ### Allelic profiles and missing calls
 
@@ -496,22 +522,60 @@ You can also run the JAR directly:
 java -jar build/libs/PhyloLib-1.0.0.jar help
 ```
 
+## Testing
+
+To run the unit tests, open the terminal in the `PhyloLib` folder and run:
+
+```
+./gradlew test
+```
+
+Gradle prints a summary, and the full report is in `build/reports/tests/test/index.html`.
+
 ## Docker
 
-To build a Docker image for this project and execute it, you should:
+PhyloLib can also run in a Docker container, without installing Java.
 
-1. Install Docker and run ```./gradlew jar``` to compile the JAR.
-2. Open the terminal in the `PhyloLib` folder.
-3. Run the command ```docker build -t phylolib:1.0.0 .``` to build the Docker image.
-4. Run the command
-   ```docker run --rm -v $HOME/<DIRECTORY>/files:/files -v $HOME/<DIRECTORY>/logs:/logs phylolib:1.0.0 phylolib help``` to
-   execute the Docker image.
+1. Install Docker, if you do not have it: [Docker Desktop](https://www.docker.com/products/docker-desktop/) on macOS
+   and Windows, or [Docker Engine](https://docs.docker.com/engine/install/) on Linux. `docker --version` checks that it
+   is installed.
+2. Get the PhyloLib image, in one of two ways:
+   - download a released version from [Docker Hub](https://hub.docker.com/r/phyloviz/phylolib), for example
+     ```
+     docker pull phyloviz/phylolib:1.0.0
+     ```
+   - or build it from this repository, in the `PhyloLib` folder:
+     ```
+     ./gradlew jar
+     docker build -t phyloviz/phylolib:1.0.0 .
+     ```
+3. Run PhyloLib on the files of the current folder:
+   ```
+   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/data -w /data phyloviz/phylolib:1.0.0 \
+       phylolib distance hamming --dataset=ml:profiles.tsv : algorithm goeburst --out=newick:tree.nwk
+   ```
+   `-v "$PWD":/data` makes the current folder visible inside the container as `/data`, and `-w /data` runs PhyloLib
+   there, so files are named as in the folder; `-u` makes the files PhyloLib writes belong to you rather than to the
+   container's administrator; `--rm` removes the container when PhyloLib finishes. To give Java more memory, add
+   `-e JAVA_TOOL_OPTIONS=-Xmx16g` before the image name. `docker run --rm phyloviz/phylolib:1.0.0` prints the help.
 
 Release images are published for both `linux/amd64` and `linux/arm64`. To build and publish a multi-platform image
 manually, use Docker Buildx from the `PhyloLib` folder:
 
 ```
 docker buildx build --platform linux/amd64,linux/arm64 -t phyloviz/phylolib:1.0.0 --push .
+```
+
+## Nextflow pipeline
+
+The [`nextflow`](nextflow) folder holds a [Nextflow](https://www.nextflow.io) pipeline that runs PhyloLib on a
+dataset: one tree for each requested algorithm, in parallel, the certain and possible clusters at a cutoff, and the
+distance matrix, in the Docker image or with PhyloLib installed locally. Its [README](nextflow/README.md) explains how
+to install Nextflow, test the pipeline on the small dataset it includes, and use each option. For example, from the
+`nextflow` folder:
+
+```
+nextflow run main.nf -profile docker --dataset profiles.tsv --algorithm goeburst,mstreev2 --cluster_cutoff 10
 ```
 
 ## License
