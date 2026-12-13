@@ -643,11 +643,13 @@ def grapetree_order(path, out):
 
 
 def run_mstreev2(args, phylolib, folder):
-    """MSTree V2 against GrapeTree, on each dataset as given and in GrapeTree's own order of the profiles."""
+    """MSTree V2 against GrapeTree, on each dataset as given and in GrapeTree's own order of the profiles, with the
+    harmonic tie-break of MSTree V2 and with the eBurst one."""
     if not installed(args, "grapetree"):
         return
-    results = Results(args, "mstreev2", ["dataset", "order", "distance", "pairs", "pairs_at_another_tree_distance",
-                                         "phylolib_total_length", "grapetree_total_length", "result"])
+    results = Results(args, "mstreev2", ["dataset", "order", "distance", "tiebreak", "pairs",
+                                         "pairs_at_another_tree_distance", "phylolib_total_length",
+                                         "grapetree_total_length", "result"])
     names = [dataset(args, n) for n in ("mlst500.tsv", "mlst1000.tsv", "miss400.tsv", "hash400.tsv", "cg1200.tsv")]
     if args.listeria:
         names.append(args.listeria)
@@ -656,24 +658,31 @@ def run_mstreev2(args, phylolib, folder):
         ordered = os.path.join(folder, "grapetree_order.tsv")
         grapetree_order(original, ordered)
         for order, path in (("as given", original), ("GrapeTree's", ordered)):
-            for distance, option in (("asymmetric", []), ("wgmlst", ["--wgMLST"])):
+            for (distance, option), (tiebreak, heuristic) in [(d, t) for d in (("asymmetric", []),
+                                                                               ("wgmlst", ["--wgMLST"]))
+                                                              for t in (("harmonic", "harmonic"), ("eburst", "eBurst"))]:
+                lbr = ["optimization", "lbr"] + (["--weights=eburst"] if tiebreak == "eburst" else [])
                 words = ["distance", distance, f"--dataset=ml:{path}", ":", "algorithm", "edmonds",
-                         "--tiebreak=harmonic", "--shortcut=auto", ":", "optimization", "lbr", ":", "lengths", "hamming"]
+                         f"--tiebreak={tiebreak}", "--shortcut=auto", ":"] + lbr + [":", "lengths", "hamming"]
                 mine_text = phylolib.tree(words, folder)
-                theirs_text = subprocess.run([args.grapetree, "-p", path, "-m", "MSTreeV2", "-n", "2"] + option,
+                # GrapeTree's -m MSTreeV2 always uses the harmonic tie-break; with eBurst, MSTree V2 is MSTree on the
+                # asymmetric distance with recrafting
+                method = (["-m", "MSTreeV2"] if heuristic == "harmonic"
+                          else ["-m", "MSTree", "-x", "asymmetric", "-t", heuristic, "--recraft"])
+                theirs_text = subprocess.run([args.grapetree, "-p", path, "-n", "2"] + method + option,
                                              capture_output=True, text=True).stdout
                 mine, theirs = path_metric(mine_text), path_metric(theirs_text)
                 keys = sorted(mine)
                 name = os.path.basename(original)
                 if sorted(theirs) != keys:
-                    results.add([name, order, distance, "", "", "", "", "different profiles"],
-                                (name, order, distance, "different profiles"))
+                    results.add([name, order, distance, tiebreak, "", "", "", "", "different profiles"],
+                                (name, order, distance, tiebreak, "different profiles"))
                     continue
                 pairs = len(keys) * (len(keys) - 1) // 2
                 bad = sum(1 for x in keys for y in keys if x < y and mine[x][y] != theirs[x][y])
                 result = "same tree" if bad == 0 else "different tree"
-                results.add([name, order, distance, pairs, bad, total(mine_text), total(theirs_text), result],
-                            (name, order, distance, result))
+                results.add([name, order, distance, tiebreak, pairs, bad, total(mine_text), total(theirs_text), result],
+                            (name, order, distance, tiebreak, result))
     results.close()
 
 
