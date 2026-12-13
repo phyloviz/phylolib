@@ -19,8 +19,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter  # noqa: E402
 
 # categorical colours in a fixed order, one per series, checked for colour-blind readers
-COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]
+COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#0b9fbf",
+           "#9a5b1e"]
+MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*", "<", ">"]
 TEXT, MUTED, GRID = "#1f1f1f", "#6b6b6b", "#e4e4e4"
 
 # panel titles: what each case runs
@@ -31,6 +32,7 @@ TITLES = {
     "upgma_matrix": "UPGMA (distance matrix from a file)",
     "cluster_bounds_profiles": "cluster bounds, cutoff 10 (profiles)",
     "nj_sequences": "Neighbour-joining (sequences, TN93)",
+    "nj_sequences_jc": "Neighbour-joining (sequences, Jukes-Cantor)",
     "me_nni_spr": "NJ + NNI + SPR (sequences)",
     "cluster_bounds_sequences": "cluster bounds, cutoff 12 (sequences)",
 }
@@ -40,8 +42,10 @@ def style(ax):
     ax.set_xscale("log")
     ax.set_yscale("log")
     plain = FuncFormatter(lambda v, _: f"{v:g}")
-    for axis in (ax.xaxis, ax.yaxis):
-        axis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
+    for axis, (low, high) in ((ax.xaxis, ax.get_xlim()), (ax.yaxis, ax.get_ylim())):
+        # 1, 2 and 5 in each power of ten, or only the powers of ten when the axis spans more than four of them
+        subs = (1, 2, 5) if high / low <= 1e4 else (1,)
+        axis.set_major_locator(LogLocator(base=10, subs=subs))
         axis.set_major_formatter(plain)
         axis.set_minor_formatter(NullFormatter())
     ax.grid(True, which="major", color=GRID, linewidth=0.6)
@@ -54,7 +58,7 @@ def style(ax):
 
 # each tool and number of threads keeps its colour in every figure; others take the colours after these
 FIXED = [("PhyloLib", 1), ("PhyloLib", 2), ("PhyloLib", 4), ("GrapeTree", 1), ("GrapeTree", 2), ("FastME", 1),
-         ("FastME", 2), ("SciPy", 1)]
+         ("FastME", 2), ("SciPy", 1), ("DecentTree", 1), ("DecentTree", 2)]
 
 
 def colour_index(key, order):
@@ -72,10 +76,14 @@ def series_order(rows):
 
 def small_multiples(rows, value, label, title, path, caption=""):
     cases = list(dict.fromkeys(r["case"] for r in rows))
+    cases.sort(key=lambda c: list(TITLES).index(c) if c in TITLES else len(TITLES))  # the order of TITLES
     order = series_order(rows)
     columns = min(4, len(cases))
+    if len(cases) % columns and len(cases) % 3 == 0:
+        columns = 3  # full rows of three rather than a last row nearly empty
     lines = (len(cases) + columns - 1) // columns
-    fig, axes = plt.subplots(lines, columns, figsize=(2.6 * columns, 2.3 * lines + 0.9), squeeze=False)
+    height = 2.3 * lines + 0.9
+    fig, axes = plt.subplots(lines, columns, figsize=(2.6 * columns, height), squeeze=False)
     handles = {}
     for ax, case in zip(axes.flat, cases):
         points = defaultdict(list)
@@ -96,14 +104,16 @@ def small_multiples(rows, value, label, title, path, caption=""):
         ax.set_visible(False)
     names = [f"{tool}, {threads} thread{'s' if threads > 1 else ''}" for tool, threads in order if (tool, threads)
              in handles]
-    fig.legend([handles[k] for k in order if k in handles], names, loc="lower center", ncol=min(6, len(names)),
+    ncol = min(6 if columns == 4 else 4, len(names))  # about 1.6 inches per entry
+    legend_rows = (len(names) + ncol - 1) // ncol
+    fig.legend([handles[k] for k in order if k in handles], names, loc="lower center", ncol=ncol,
                fontsize=7, frameon=False)
-    fig.suptitle(title, fontsize=10, color=TEXT, y=0.99)
-    lines = textwrap.wrap(caption, 150) if caption else []
+    fig.suptitle(title, fontsize=10, color=TEXT, y=1 - 0.08 / height)
+    lines = textwrap.wrap(caption, 37 * columns + 2) if caption else []
     lines.append("Both axes logarithmic. Runs that did not finish have no point; times.csv says why.")
-    fig.text(0.5, 0.945, "\n".join(lines), ha="center", va="top", fontsize=7, color=MUTED, linespacing=1.5)
-    top = 0.92 - 0.025 * len(lines)
-    fig.tight_layout(rect=(0, 0.06, 1, top))
+    fig.text(0.5, 1 - 0.35 / height, "\n".join(lines), ha="center", va="top", fontsize=7, color=MUTED, linespacing=1.5)
+    top = 1 - (0.30 + 0.15 * len(lines)) / height  # room for the title and the caption lines, in inches
+    fig.tight_layout(rect=(0, (0.15 + 0.2 * legend_rows) / height, 1, top))
     for extension in ("pdf", "png"):
         fig.savefig(f"{path}.{extension}", dpi=200)
     plt.close(fig)

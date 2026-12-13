@@ -1,0 +1,1 @@
+Simulated data (simulate.py, seed 1): allelic profiles of 1748 loci with about 1% missing calls, and aligned sequences of 1000 sites. The file of n samples holds the first n samples of one simulation of 20 000 samples.

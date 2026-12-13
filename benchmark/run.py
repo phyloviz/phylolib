@@ -71,6 +71,12 @@ CASES = {
         reference="fastme_nni_spr",
         max_n=5000,
         about="neighbour-joining improved by NNI and SPR, on Jukes-Cantor distances; reference FastME -d J -m N -n B -s"),
+    "nj_sequences_jc": dict(
+        data="alignment",
+        phylolib="distance pdistance {threads} --dataset=fasta:{input} : correction jukescantor : "
+                 "algorithm studierkepler --out=newick:{output}",
+        reference="decenttree",
+        about="neighbour-joining of Jukes-Cantor distances between sequences; reference DecentTree -t NJ"),
     "cluster_bounds_sequences": dict(
         data="alignment",
         phylolib="cluster bounds --cutoff=12 {threads} --dataset=fasta:{input} --out=tsv:{output}",
@@ -143,6 +149,8 @@ def reference_command(args, case, path, output, threads):
         options = ["-d", "T", "-m", "N"] if tool == "fastme_nj" else ["-d", "J", "-m", "N", "-n", "B", "-s"]
         threading = ["-T", str(threads)] if threads > 1 else []
         return [args.fastme, "-i", path, "-o", output] + options + threading, "-"
+    if tool == "decenttree" and shutil.which(args.decenttree):
+        return [args.decenttree, "-fasta", path, "-t", "NJ", "-nt", str(threads), "-no-banner", "-out", output], "-"
     if tool == "scipy" and threads == 1:
         return [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scipy_upgma.py"),
                 path, output], "-"
@@ -150,7 +158,8 @@ def reference_command(args, case, path, output, threads):
 
 
 REFERENCE_NAMES = {"grapetree": "GrapeTree", "grapetree_nj": "GrapeTree", "fastme_nj": "FastME",
-                   "fastme_nni_spr": "FastME", "scipy": "SciPy"}
+                   "fastme_nni_spr": "FastME", "scipy": "SciPy",
+                   "decenttree": "DecentTree"}
 
 
 def input_file(args, case, n):
@@ -375,6 +384,7 @@ def main():
                         help="PhyloLib as built by ./gradlew installDist (default: %(default)s)")
     parser.add_argument("--grapetree", default="grapetree", help="GrapeTree command (default: %(default)s)")
     parser.add_argument("--fastme", default="fastme", help="FastME command (default: %(default)s)")
+    parser.add_argument("--decenttree", default="decenttree", help="DecentTree command (default: %(default)s)")
     parser.add_argument("--data", default=os.path.join(here, "data"),
                         help="folder of simulate.py's files (default: %(default)s)")
     parser.add_argument("--results", default=os.path.join(here, "results"),

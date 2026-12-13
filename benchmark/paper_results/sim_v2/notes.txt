@@ -1,0 +1,24 @@
+What this workbook holds: the time and memory of PhyloLib and of the tools it reproduces, against the number of samples n, measured with benchmark/run.py.
+
+Sheets. 'Simulated, all runs' and 'Real, all runs' have one row per case, tool, number of threads and n, with every measured value and the status of the run. The '(plot)' sheets hold the same values arranged for a chart (n down, one column per tool and number of threads); their cells are formulas that point to the 'all runs' sheets. 'Smallest heap' holds the smallest Java heap with which PhyloLib still writes the same output.
+
+Simulated data: benchmark/simulate.py, seed 1 (allelic profiles with 1748 loci and about 1% missing calls; aligned sequences of 1000 sites, one in ten with a run of gaps). Up to n = 5000 every case was run three times and the median, minimum and maximum are given; n = 10 000 and 20 000 were run once. At 20 000 only PhyloLib was run, with 1 thread (goeBURST also with 2), and DecentTree in the Jukes-Cantor case.
+
+Real data: random samples of 1000 to 20 000 profiles (benchmark/subsample.py, seed 1; each sample contains the smaller ones) of the PubMLST Campylobacter jejuni/coli cgMLST v1 profiles (184 350 profiles, 1343 loci; the six cgc cluster columns left out), downloaded on 11 December 2026. PubMLST: Jolley et al. 2018, Wellcome Open Research 3:124. Each point was run once, with 1 thread; at n = 20 000 GrapeTree was not run, as it had already run out of memory at 10 000.
+
+Each run is one process, started from the command line: its time includes starting Java or Python and reading and writing the files. Peak memory is the largest resident memory of the process; for Java it follows the heap allowed (6 GB here) more than the memory needed, which is what the sheet 'Smallest heap' measures.
+
+Runs stopped at 3600 s (7200 s at n = 20 000). Status: ok; timeout; out_of_memory (Java stopped because the heap was too small); killed (the system stopped the process when the 8 GB of the machine ran out); error (see notes below).
+
+Runs that did not finish:
+- GrapeTree MSTree V2 at n = 10 000 (simulated and real): killed when the memory ran out.
+- GrapeTree neighbour-joining at n = 10 000 (simulated and real): error; the FastME process that GrapeTree runs was killed when the memory ran out, and GrapeTree then failed to read its tree.
+- FastME neighbour-joining of sequences at n = 10 000: timeout after 3600 s.
+- PhyloLib MSTree V2 at n = 20 000 (simulated and real): out_of_memory; PhyloLib estimated that it needed about 9.6 GB for the copies of the distances made as GrapeTree does, more than the 6 GB heap, and stopped before computing.
+- NJ + NNI + SPR was run only up to n = 2000: from 1000 to 2000 sequences its time grew from about 40 s to about 490 s, for PhyloLib and FastME alike, so n = 5000 would take several hours per run.
+
+DecentTree (v1.0.0) was added in this version, in a new case: neighbour-joining of aligned sequences with Jukes-Cantor distances (PhyloLib: distance pdistance : correction jukescantor : algorithm studierkepler; DecentTree: -fasta -t NJ, with -nt 1 or 2). DecentTree computes only Jukes-Cantor or uncorrected distances from an alignment, so it could not join the TN93 case, which stays with FastME. Its trees were not compared with PhyloLib's: DecentTree counts alignment gaps differently, so its Jukes-Cantor distances differ from PhyloLib's for every pair of sequences with a gap, and only the times and memory are compared. For this case the smallest heap was not searched.
+
+FastME was run with -T for 2 threads, but gave the same times as with 1 thread on this machine. GrapeTree with --n_proc 2 runs several processes; its peak memory is that of the largest one.
+
+The machine is a shared cloud virtual machine: the same run varied by up to about 40% between the three repetitions, which is why medians are given. Compare tools within the same n rather than reading the absolute seconds.

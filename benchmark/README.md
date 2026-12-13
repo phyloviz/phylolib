@@ -21,6 +21,8 @@ There are three steps, each a script:
     `conda install -c bioconda fastme`, which needs conda: if you do not have it, install it first, for example
     [Miniforge](https://github.com/conda-forge/miniforge).
   - NumPy and SciPy, for UPGMA.
+  - DecentTree, as `decenttree` (https://github.com/iqtree/decenttree), for neighbour-joining of sequences with
+    Jukes-Cantor distances.
 - matplotlib, for `plot.py`.
 
 ## Running it
@@ -85,6 +87,7 @@ Each case is run by PhyloLib and, where there is one, by its reference tool.
 | `upgma_matrix` | UPGMA of the Hamming matrix, read from a file | SciPy `linkage(method="average")`, on the same file |
 | `cluster_bounds_profiles` | `cluster bounds --cutoff=10` on the profiles | none |
 | `nj_sequences` | neighbour-joining of TN93 distances between the sequences | FastME `-d T -m N` |
+| `nj_sequences_jc` | neighbour-joining of Jukes-Cantor distances between the sequences; only times and memory are compared, as DecentTree counts alignment gaps differently and so gives other distances | DecentTree `-fasta -t NJ` |
 | `me_nni_spr` | neighbour-joining of Jukes-Cantor distances, improved by NNI and SPR, up to 5000 sequences | FastME `-d J -m N -n B -s` |
 | `cluster_bounds_sequences` | `cluster bounds --cutoff=12` on the sequences | none |
 
@@ -130,7 +133,7 @@ this text file takes about 1.1 GB.
 | `--skip-heap` | only the timed runs | off |
 | `--no-reference` | run PhyloLib only | off |
 | `--phylolib` | PhyloLib as built by `./gradlew installDist` | `../PhyloLib/build/install/phylolib` |
-| `--grapetree`, `--fastme` | commands of the reference tools | `grapetree`, `fastme` |
+| `--grapetree`, `--fastme`, `--decenttree` | commands of the reference tools | `grapetree`, `fastme`, `decenttree` |
 | `--data`, `--results` | folders of the inputs and of the results | `data`, `results` |
 | `--dry-run` | print the commands without running them | off |
 
@@ -277,6 +280,12 @@ each title, such as the name of the data; `--caption` adds a line under it sayin
 samples were drawn; `--runs` adds, to the time and memory figures, how many times each point was run; `--results`
 chooses the folder. Each tool and number of threads keeps
 the same colour in every figure.
+
+### Results of the paper
+
+`paper_results/sim` and `paper_results/real` hold the measurements of the first version of the paper, with
+`PhyloLib benchmark.xlsx`. `paper_results/sim_v2` holds the same simulated measurements with the `nj_sequences_jc`
+case added, run against DecentTree 1.0.0, with its own figures, `notes.txt` and `PhyloLib benchmark v2.xlsx`.
 
 ## Comparing computers
 
