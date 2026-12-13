@@ -169,7 +169,7 @@ python3 plot.py --results results_real --label "Campylobacter cgMLST, PubMLST"
 ## Cluster bounds examples
 
 Two scripts apply `cluster bounds` to public outbreak and surveillance data and write the tables of the paper's
-examples (Supplementary Sections S23 and S24). They run PhyloLib themselves, so give `--phylolib` the `phylolib`
+examples (Supplementary Sections S22 and S23). They run PhyloLib themselves, so give `--phylolib` the `phylolib`
 command, for example the one `./gradlew installDist` builds.
 
 ### Listeria monocytogenes cgMLST profiles (`listeria_example.py`)
@@ -258,44 +258,11 @@ It writes, for each setting, the profile table, the distance matrix and ReporTre
 the number of ReporTree's clusters and their genomes, and whether its partition equals the possible and the certain
 clusters. It took about 8 minutes for the four settings.
 
-## Neighbour-joining against other tools (`nj_compare.py`)
+## Validation against reference tools
 
-This script checks that PhyloLib's neighbour-joining gives the trees of other implementations, and shows where they
-differ when distances tie. It draws random distance matrices of 4 to 40 taxa, of three kinds:
-
-- `continuous`: distances drawn uniformly between 0.05 and 1, so that no two pairs tie;
-- `additive`: the path lengths of a random tree, with a little noise;
-- `integer`: Hamming distances between random profiles of 12 loci with 3 alleles, so that many pairs tie.
-
-PhyloLib's `saitounei` and `studierkepler` are compared with FastME (`-m N`), scikit-bio and Biopython, and `unj` with
-FastME (`-m U`) and DecentTree (`-t UNJ`). Two trees are the same when they have the same splits and every branch
-length agrees within the tolerance. The seed of case k is k, so every run draws the same matrices.
-
-It needs a PhyloLib build (`gradle installDist` in `PhyloLib`), `numpy`, and the tools to compare with: `fastme` and
-`decenttree` (https://github.com/iqtree/decenttree) on the `PATH`, and the Python packages `scikit-bio` and
-`biopython`. A tool that is not installed is left out, with a message.
-
-```
-python3 nj_compare.py                       # 40 cases of each kind, every algorithm and tool
-python3 nj_compare.py --cases 10 --algorithms unj
-```
-
-| Option | Purpose | Default |
-|---|---|---|
-| `--cases` | cases of each kind of matrix | 40 |
-| `--algorithms` | PhyloLib algorithms to compare: `saitounei`, `studierkepler`, `unj` | all three |
-| `--tolerance` | largest difference in a branch length for two trees to be the same | 1e-6 |
-| `--phylolib` | PhyloLib installation | `../PhyloLib/build/install/phylolib` |
-| `--fastme`, `--decenttree` | commands of the reference tools | `fastme`, `decenttree` |
-| `--results` | folder for `nj_compare.csv` | `results` |
-
-It writes `nj_compare.csv`, one row per case and tool (the matrix, its seed and size, the result and the largest
-difference in branch length), and prints the count of each result. The results of the paper (Supplementary Section
-S18) are in `paper_results/validation/nj_compare.csv`, with scikit-bio 0.7.4, Biopython 1.88 and FastME 2.1.6.3:
-PhyloLib gave FastME's tree in all 360 comparisons. scikit-bio, Biopython and DecentTree gave the same trees in the 80
-cases without ties; with the tied integer distances, scikit-bio differed in 9 of 40 cases, Biopython in 4 and
-DecentTree in 1, as they take another of the tied pairs, while PhyloLib and FastME take the first in the order of the
-input.
+The comparisons of PhyloLib with the tools whose results it reproduces (Supplementary Section S18), and the checks
+of `cluster bounds` and of multithreading, are in the `validation` folder, with their own README. Their results for
+the paper are in `paper_results/validation`.
 
 ## Figures
 

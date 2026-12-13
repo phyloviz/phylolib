@@ -1,0 +1,121 @@
+seed,sequences,sites,cutoff,check,result
+0,8,200,0,hamming equals snp-dists,True
+0,8,200,0,certain = single linkage on D_max,True
+0,8,200,0,possible = single linkage on snp-dists,True
+1,4,200,0,hamming equals snp-dists,True
+1,4,200,0,certain = single linkage on D_max,True
+1,4,200,0,possible = single linkage on snp-dists,True
+2,21,1000,2,hamming equals snp-dists,True
+2,21,1000,2,certain = single linkage on D_max,True
+2,21,1000,2,possible = single linkage on snp-dists,True
+3,20,30,1,hamming equals snp-dists,True
+3,20,30,1,certain = single linkage on D_max,True
+3,20,30,1,possible = single linkage on snp-dists,True
+4,18,200,6,hamming equals snp-dists,True
+4,18,200,6,certain = single linkage on D_max,True
+4,18,200,6,possible = single linkage on snp-dists,True
+5,10,1000,14,hamming equals snp-dists,True
+5,10,1000,14,certain = single linkage on D_max,True
+5,10,1000,14,possible = single linkage on snp-dists,True
+6,7,1000,19,hamming equals snp-dists,True
+6,7,1000,19,certain = single linkage on D_max,True
+6,7,1000,19,possible = single linkage on snp-dists,True
+7,12,1000,3,hamming equals snp-dists,True
+7,12,1000,3,certain = single linkage on D_max,True
+7,12,1000,3,possible = single linkage on snp-dists,True
+8,18,1000,60,hamming equals snp-dists,True
+8,18,1000,60,certain = single linkage on D_max,True
+8,18,1000,60,possible = single linkage on snp-dists,True
+9,22,30,0,hamming equals snp-dists,True
+9,22,30,0,certain = single linkage on D_max,True
+9,22,30,0,possible = single linkage on snp-dists,True
+10,20,30,2,hamming equals snp-dists,True
+10,20,30,2,certain = single linkage on D_max,True
+10,20,30,2,possible = single linkage on snp-dists,True
+11,18,1000,20,hamming equals snp-dists,True
+11,18,1000,20,certain = single linkage on D_max,True
+11,18,1000,20,possible = single linkage on snp-dists,True
+12,22,30,0,hamming equals snp-dists,True
+12,22,30,0,certain = single linkage on D_max,True
+12,22,30,0,possible = single linkage on snp-dists,True
+13,13,30,1,hamming equals snp-dists,True
+13,13,30,1,certain = single linkage on D_max,True
+13,13,30,1,possible = single linkage on snp-dists,True
+14,11,1000,61,hamming equals snp-dists,True
+14,11,1000,61,certain = single linkage on D_max,True
+14,11,1000,61,possible = single linkage on snp-dists,True
+15,20,200,3,hamming equals snp-dists,True
+15,20,200,3,certain = single linkage on D_max,True
+15,20,200,3,possible = single linkage on snp-dists,True
+16,8,1000,16,hamming equals snp-dists,True
+16,8,1000,16,certain = single linkage on D_max,True
+16,8,1000,16,possible = single linkage on snp-dists,True
+17,12,1000,3,hamming equals snp-dists,True
+17,12,1000,3,certain = single linkage on D_max,True
+17,12,1000,3,possible = single linkage on snp-dists,True
+18,10,200,1,hamming equals snp-dists,True
+18,10,200,1,certain = single linkage on D_max,True
+18,10,200,1,possible = single linkage on snp-dists,True
+19,10,30,0,hamming equals snp-dists,True
+19,10,30,0,certain = single linkage on D_max,True
+19,10,30,0,possible = single linkage on snp-dists,True
+20,4,200,22,hamming equals snp-dists,True
+20,4,200,22,certain = single linkage on D_max,True
+20,4,200,22,possible = single linkage on snp-dists,True
+21,19,1000,13,hamming equals snp-dists,True
+21,19,1000,13,certain = single linkage on D_max,True
+21,19,1000,13,possible = single linkage on snp-dists,True
+22,18,30,4,hamming equals snp-dists,True
+22,18,30,4,certain = single linkage on D_max,True
+22,18,30,4,possible = single linkage on snp-dists,True
+23,13,30,0,hamming equals snp-dists,True
+23,13,30,0,certain = single linkage on D_max,True
+23,13,30,0,possible = single linkage on snp-dists,True
+24,9,1000,4,hamming equals snp-dists,True
+24,9,1000,4,certain = single linkage on D_max,True
+24,9,1000,4,possible = single linkage on snp-dists,True
+25,13,1000,91,hamming equals snp-dists,True
+25,13,1000,91,certain = single linkage on D_max,True
+25,13,1000,91,possible = single linkage on snp-dists,True
+26,21,30,0,hamming equals snp-dists,True
+26,21,30,0,certain = single linkage on D_max,True
+26,21,30,0,possible = single linkage on snp-dists,True
+27,17,30,0,hamming equals snp-dists,True
+27,17,30,0,certain = single linkage on D_max,True
+27,17,30,0,possible = single linkage on snp-dists,True
+28,15,200,3,hamming equals snp-dists,True
+28,15,200,3,certain = single linkage on D_max,True
+28,15,200,3,possible = single linkage on snp-dists,True
+29,9,1000,4,hamming equals snp-dists,True
+29,9,1000,4,certain = single linkage on D_max,True
+29,9,1000,4,possible = single linkage on snp-dists,True
+30,5,200,0,hamming equals snp-dists,True
+30,5,200,0,certain = single linkage on D_max,True
+30,5,200,0,possible = single linkage on snp-dists,True
+31,16,200,1,hamming equals snp-dists,True
+31,16,200,1,certain = single linkage on D_max,True
+31,16,200,1,possible = single linkage on snp-dists,True
+32,11,200,17,hamming equals snp-dists,True
+32,11,200,17,certain = single linkage on D_max,True
+32,11,200,17,possible = single linkage on snp-dists,True
+33,22,30,0,hamming equals snp-dists,True
+33,22,30,0,certain = single linkage on D_max,True
+33,22,30,0,possible = single linkage on snp-dists,True
+34,13,30,0,hamming equals snp-dists,True
+34,13,30,0,certain = single linkage on D_max,True
+34,13,30,0,possible = single linkage on snp-dists,True
+35,10,30,0,hamming equals snp-dists,True
+35,10,30,0,certain = single linkage on D_max,True
+35,10,30,0,possible = single linkage on snp-dists,True
+36,7,1000,18,hamming equals snp-dists,True
+36,7,1000,18,certain = single linkage on D_max,True
+36,7,1000,18,possible = single linkage on snp-dists,True
+37,21,1000,94,hamming equals snp-dists,True
+37,21,1000,94,certain = single linkage on D_max,True
+37,21,1000,94,possible = single linkage on snp-dists,True
+38,23,200,0,hamming equals snp-dists,True
+38,23,200,0,certain = single linkage on D_max,True
+38,23,200,0,possible = single linkage on snp-dists,True
+39,22,200,0,hamming equals snp-dists,True
+39,22,200,0,certain = single linkage on D_max,True
+39,22,200,0,possible = single linkage on snp-dists,True

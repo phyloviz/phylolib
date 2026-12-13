@@ -1,0 +1,12 @@
+data,cutoff,seed,missing,certain_true_possible,isolates_wrong_when_missing_ignored,of_these_flagged,isolates_flagged
+Listeria,7,1,as in real profiles,True,189,189,682
+Listeria,7,2,as in real profiles,True,316,316,678
+Listeria,7,3,as in real profiles,True,230,230,682
+Listeria,4,1,as in real profiles,True,149,149,597
+Listeria,10,1,as in real profiles,True,54,54,755
+simulated alignment,2,1,0.5% N,True,68,68,200
+simulated alignment,2,2,1.0% N,True,65,65,200
+simulated alignment,2,3,2.0% N,True,83,83,201
+simulated alignment,6,1,0.5% N,True,0,0,249
+simulated alignment,6,2,1.0% N,True,190,190,249
+simulated alignment,6,3,2.0% N,True,25,25,251

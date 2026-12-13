@@ -1,0 +1,721 @@
+algorithm,optimization,matrix,seed,taxa,result,largest_length_difference
+studierkepler,nni,continuous,0,35,same,6.94e-18
+studierkepler,nni,continuous,1,21,same,6.94e-18
+studierkepler,nni,continuous,2,34,same,6.94e-18
+studierkepler,nni,continuous,3,34,same,6.94e-18
+studierkepler,nni,continuous,4,30,same,6.94e-18
+studierkepler,nni,continuous,5,28,same,6.94e-18
+studierkepler,nni,continuous,6,20,same,6.94e-18
+studierkepler,nni,continuous,7,38,same,6.94e-18
+studierkepler,nni,continuous,8,30,same,6.94e-18
+studierkepler,nni,continuous,9,19,same,6.94e-18
+studierkepler,nni,continuous,10,32,same,6.94e-18
+studierkepler,nni,continuous,11,8,same,4.34e-18
+studierkepler,nni,continuous,12,26,same,6.94e-18
+studierkepler,nni,continuous,13,37,same,6.94e-18
+studierkepler,nni,continuous,14,9,same,0
+studierkepler,nni,continuous,15,38,same,6.94e-18
+studierkepler,nni,continuous,16,23,same,6.94e-18
+studierkepler,nni,continuous,17,31,same,6.94e-18
+studierkepler,nni,continuous,18,37,same,6.94e-18
+studierkepler,nni,continuous,19,25,same,6.94e-18
+studierkepler,nni,continuous,20,37,same,6.94e-18
+studierkepler,nni,continuous,21,15,same,6.94e-18
+studierkepler,nni,continuous,22,32,same,6.94e-18
+studierkepler,nni,continuous,23,5,same,0
+studierkepler,nni,continuous,24,18,same,6.94e-18
+studierkepler,nni,continuous,25,22,same,6.94e-18
+studierkepler,nni,continuous,26,35,same,6.94e-18
+studierkepler,nni,continuous,27,4,same,3.47e-18
+studierkepler,nni,continuous,28,28,same,6.94e-18
+studierkepler,nni,continuous,29,38,same,6.94e-18
+studierkepler,nni,continuous,30,7,same,0
+studierkepler,nni,continuous,31,24,same,3.47e-18
+studierkepler,nni,continuous,32,36,same,6.94e-18
+studierkepler,nni,continuous,33,36,same,6.94e-18
+studierkepler,nni,continuous,34,6,same,0
+studierkepler,nni,continuous,35,7,same,0
+studierkepler,nni,continuous,36,18,same,6.94e-18
+studierkepler,nni,continuous,37,9,same,6.94e-18
+studierkepler,nni,continuous,38,13,same,3.47e-18
+studierkepler,nni,continuous,39,40,same,6.94e-18
+studierkepler,nni,additive,0,35,same,6.94e-18
+studierkepler,nni,additive,1,20,same,4.99e-18
+studierkepler,nni,additive,2,31,same,3.9e-18
+studierkepler,nni,additive,3,34,same,6.94e-18
+studierkepler,nni,additive,4,28,same,4.55e-18
+studierkepler,nni,additive,5,27,same,4.77e-18
+studierkepler,nni,additive,6,20,same,6.94e-18
+studierkepler,nni,additive,7,38,same,4.77e-18
+studierkepler,nni,additive,8,30,same,4.77e-18
+studierkepler,nni,additive,9,17,same,4.12e-18
+studierkepler,nni,additive,10,32,same,4.99e-18
+studierkepler,nni,additive,11,8,same,4.23e-18
+studierkepler,nni,additive,12,25,same,4.77e-18
+studierkepler,nni,additive,13,35,same,4.34e-18
+studierkepler,nni,additive,14,9,same,4.34e-18
+studierkepler,nni,additive,15,38,same,6.94e-18
+studierkepler,nni,additive,16,23,same,4.5e-18
+studierkepler,nni,additive,17,31,same,6.94e-18
+studierkepler,nni,additive,18,33,same,5.2e-18
+studierkepler,nni,additive,19,22,same,6.94e-18
+studierkepler,nni,additive,20,37,same,6.94e-18
+studierkepler,nni,additive,21,13,same,3.9e-18
+studierkepler,nni,additive,22,32,same,4.77e-18
+studierkepler,nni,additive,23,5,same,2.17e-19
+studierkepler,nni,additive,24,16,same,4.88e-18
+studierkepler,nni,additive,25,20,same,4.77e-18
+studierkepler,nni,additive,26,35,same,6.94e-18
+studierkepler,nni,additive,27,4,same,0
+studierkepler,nni,additive,28,28,same,6.94e-18
+studierkepler,nni,additive,29,38,same,4.99e-18
+studierkepler,nni,additive,30,7,same,1.73e-18
+studierkepler,nni,additive,31,23,same,4.34e-18
+studierkepler,nni,additive,32,36,same,4.34e-18
+studierkepler,nni,additive,33,36,same,5.2e-18
+studierkepler,nni,additive,34,6,same,4.34e-18
+studierkepler,nni,additive,35,7,same,3.47e-18
+studierkepler,nni,additive,36,18,same,4.88e-18
+studierkepler,nni,additive,37,9,same,3.9e-18
+studierkepler,nni,additive,38,13,same,2.6e-18
+studierkepler,nni,additive,39,40,same,6.94e-18
+studierkepler,nni,integer,0,35,same,0
+studierkepler,nni,integer,1,21,same,0
+studierkepler,nni,integer,2,34,same,0
+studierkepler,nni,integer,3,34,same,0
+studierkepler,nni,integer,4,30,same,0
+studierkepler,nni,integer,5,28,same,0
+studierkepler,nni,integer,6,20,same,0
+studierkepler,nni,integer,7,38,same,0
+studierkepler,nni,integer,8,30,same,0
+studierkepler,nni,integer,9,19,same,0
+studierkepler,nni,integer,10,32,same,0
+studierkepler,nni,integer,11,8,same,0
+studierkepler,nni,integer,12,26,same,0
+studierkepler,nni,integer,13,37,same,0
+studierkepler,nni,integer,14,9,same,0
+studierkepler,nni,integer,15,38,same,0
+studierkepler,nni,integer,16,23,same,0
+studierkepler,nni,integer,17,31,same,0
+studierkepler,nni,integer,18,37,same,0
+studierkepler,nni,integer,19,25,same,0
+studierkepler,nni,integer,20,37,same,6.94e-18
+studierkepler,nni,integer,21,15,same,0
+studierkepler,nni,integer,22,32,same,0
+studierkepler,nni,integer,23,5,same,0
+studierkepler,nni,integer,24,18,same,0
+studierkepler,nni,integer,25,22,same,0
+studierkepler,nni,integer,26,35,same,0
+studierkepler,nni,integer,27,4,same,0
+studierkepler,nni,integer,28,28,same,0
+studierkepler,nni,integer,29,38,same,0
+studierkepler,nni,integer,30,7,same,0
+studierkepler,nni,integer,31,24,same,0
+studierkepler,nni,integer,32,36,same,0
+studierkepler,nni,integer,33,36,same,0
+studierkepler,nni,integer,34,6,same,0
+studierkepler,nni,integer,35,7,same,0
+studierkepler,nni,integer,36,18,same,0
+studierkepler,nni,integer,37,9,same,0
+studierkepler,nni,integer,38,13,same,0
+studierkepler,nni,integer,39,40,same,0
+studierkepler,spr,continuous,0,35,same,6.94e-18
+studierkepler,spr,continuous,1,21,same,6.94e-18
+studierkepler,spr,continuous,2,34,same,6.94e-18
+studierkepler,spr,continuous,3,34,same,6.94e-18
+studierkepler,spr,continuous,4,30,same,6.94e-18
+studierkepler,spr,continuous,5,28,same,6.94e-18
+studierkepler,spr,continuous,6,20,same,6.94e-18
+studierkepler,spr,continuous,7,38,same,6.94e-18
+studierkepler,spr,continuous,8,30,same,6.94e-18
+studierkepler,spr,continuous,9,19,same,6.94e-18
+studierkepler,spr,continuous,10,32,same,6.94e-18
+studierkepler,spr,continuous,11,8,same,4.34e-18
+studierkepler,spr,continuous,12,26,same,6.94e-18
+studierkepler,spr,continuous,13,37,same,6.94e-18
+studierkepler,spr,continuous,14,9,same,0
+studierkepler,spr,continuous,15,38,same,6.94e-18
+studierkepler,spr,continuous,16,23,same,6.94e-18
+studierkepler,spr,continuous,17,31,same,6.94e-18
+studierkepler,spr,continuous,18,37,same,6.94e-18
+studierkepler,spr,continuous,19,25,same,6.94e-18
+studierkepler,spr,continuous,20,37,same,6.94e-18
+studierkepler,spr,continuous,21,15,same,3.47e-18
+studierkepler,spr,continuous,22,32,same,6.94e-18
+studierkepler,spr,continuous,23,5,same,0
+studierkepler,spr,continuous,24,18,same,6.94e-18
+studierkepler,spr,continuous,25,22,same,6.94e-18
+studierkepler,spr,continuous,26,35,same,6.94e-18
+studierkepler,spr,continuous,27,4,same,3.47e-18
+studierkepler,spr,continuous,28,28,same,6.94e-18
+studierkepler,spr,continuous,29,38,same,6.94e-18
+studierkepler,spr,continuous,30,7,same,0
+studierkepler,spr,continuous,31,24,same,6.94e-18
+studierkepler,spr,continuous,32,36,same,6.94e-18
+studierkepler,spr,continuous,33,36,same,6.94e-18
+studierkepler,spr,continuous,34,6,same,0
+studierkepler,spr,continuous,35,7,same,0
+studierkepler,spr,continuous,36,18,same,6.94e-18
+studierkepler,spr,continuous,37,9,same,6.94e-18
+studierkepler,spr,continuous,38,13,same,3.47e-18
+studierkepler,spr,continuous,39,40,same,6.94e-18
+studierkepler,spr,additive,0,35,same,6.94e-18
+studierkepler,spr,additive,1,20,same,4.12e-18
+studierkepler,spr,additive,2,31,same,6.94e-18
+studierkepler,spr,additive,3,34,same,6.94e-18
+studierkepler,spr,additive,4,28,same,4.88e-18
+studierkepler,spr,additive,5,27,same,4.34e-18
+studierkepler,spr,additive,6,20,same,6.94e-18
+studierkepler,spr,additive,7,38,same,4.77e-18
+studierkepler,spr,additive,8,30,same,4.77e-18
+studierkepler,spr,additive,9,17,same,4.12e-18
+studierkepler,spr,additive,10,32,same,4.99e-18
+studierkepler,spr,additive,11,8,same,4.23e-18
+studierkepler,spr,additive,12,25,same,4.88e-18
+studierkepler,spr,additive,13,35,same,4.34e-18
+studierkepler,spr,additive,14,9,same,4.34e-18
+studierkepler,spr,additive,15,38,same,6.94e-18
+studierkepler,spr,additive,16,23,same,4.5e-18
+studierkepler,spr,additive,17,31,same,6.94e-18
+studierkepler,spr,additive,18,33,same,4.34e-18
+studierkepler,spr,additive,19,22,same,6.94e-18
+studierkepler,spr,additive,20,37,same,6.94e-18
+studierkepler,spr,additive,21,13,same,3.9e-18
+studierkepler,spr,additive,22,32,same,4.77e-18
+studierkepler,spr,additive,23,5,same,2.17e-19
+studierkepler,spr,additive,24,16,same,4.88e-18
+studierkepler,spr,additive,25,20,same,4.99e-18
+studierkepler,spr,additive,26,35,same,6.94e-18
+studierkepler,spr,additive,27,4,same,0
+studierkepler,spr,additive,28,28,same,6.94e-18
+studierkepler,spr,additive,29,38,same,4.34e-18
+studierkepler,spr,additive,30,7,same,1.73e-18
+studierkepler,spr,additive,31,23,same,4.34e-18
+studierkepler,spr,additive,32,36,same,4.77e-18
+studierkepler,spr,additive,33,36,same,6.94e-18
+studierkepler,spr,additive,34,6,same,4.34e-18
+studierkepler,spr,additive,35,7,same,3.47e-18
+studierkepler,spr,additive,36,18,same,4.88e-18
+studierkepler,spr,additive,37,9,same,3.9e-18
+studierkepler,spr,additive,38,13,same,2.6e-18
+studierkepler,spr,additive,39,40,same,6.94e-18
+studierkepler,spr,integer,0,35,same,0
+studierkepler,spr,integer,1,21,same,0
+studierkepler,spr,integer,2,34,same,0
+studierkepler,spr,integer,3,34,same,0
+studierkepler,spr,integer,4,30,same,0
+studierkepler,spr,integer,5,28,same,0
+studierkepler,spr,integer,6,20,same,0
+studierkepler,spr,integer,7,38,same,0
+studierkepler,spr,integer,8,30,same,0
+studierkepler,spr,integer,9,19,same,0
+studierkepler,spr,integer,10,32,same,0
+studierkepler,spr,integer,11,8,same,0
+studierkepler,spr,integer,12,26,same,0
+studierkepler,spr,integer,13,37,same,0
+studierkepler,spr,integer,14,9,same,0
+studierkepler,spr,integer,15,38,same,0
+studierkepler,spr,integer,16,23,same,0
+studierkepler,spr,integer,17,31,same,0
+studierkepler,spr,integer,18,37,same,0
+studierkepler,spr,integer,19,25,same,0
+studierkepler,spr,integer,20,37,same,6.94e-18
+studierkepler,spr,integer,21,15,same,0
+studierkepler,spr,integer,22,32,same,0
+studierkepler,spr,integer,23,5,same,0
+studierkepler,spr,integer,24,18,same,0
+studierkepler,spr,integer,25,22,same,0
+studierkepler,spr,integer,26,35,same,0
+studierkepler,spr,integer,27,4,same,0
+studierkepler,spr,integer,28,28,same,0
+studierkepler,spr,integer,29,38,same,0
+studierkepler,spr,integer,30,7,same,0
+studierkepler,spr,integer,31,24,same,0
+studierkepler,spr,integer,32,36,same,0
+studierkepler,spr,integer,33,36,same,0
+studierkepler,spr,integer,34,6,same,0
+studierkepler,spr,integer,35,7,same,0
+studierkepler,spr,integer,36,18,same,0
+studierkepler,spr,integer,37,9,same,0
+studierkepler,spr,integer,38,13,same,0
+studierkepler,spr,integer,39,40,same,0
+studierkepler,nni --spr,continuous,0,35,same,6.94e-18
+studierkepler,nni --spr,continuous,1,21,same,6.94e-18
+studierkepler,nni --spr,continuous,2,34,same,6.94e-18
+studierkepler,nni --spr,continuous,3,34,same,6.94e-18
+studierkepler,nni --spr,continuous,4,30,same,6.94e-18
+studierkepler,nni --spr,continuous,5,28,same,6.94e-18
+studierkepler,nni --spr,continuous,6,20,same,6.94e-18
+studierkepler,nni --spr,continuous,7,38,same,6.94e-18
+studierkepler,nni --spr,continuous,8,30,same,6.94e-18
+studierkepler,nni --spr,continuous,9,19,same,6.94e-18
+studierkepler,nni --spr,continuous,10,32,same,6.94e-18
+studierkepler,nni --spr,continuous,11,8,same,4.34e-18
+studierkepler,nni --spr,continuous,12,26,same,6.94e-18
+studierkepler,nni --spr,continuous,13,37,same,6.94e-18
+studierkepler,nni --spr,continuous,14,9,same,0
+studierkepler,nni --spr,continuous,15,38,same,6.94e-18
+studierkepler,nni --spr,continuous,16,23,same,6.94e-18
+studierkepler,nni --spr,continuous,17,31,same,6.94e-18
+studierkepler,nni --spr,continuous,18,37,same,6.94e-18
+studierkepler,nni --spr,continuous,19,25,same,6.94e-18
+studierkepler,nni --spr,continuous,20,37,same,6.94e-18
+studierkepler,nni --spr,continuous,21,15,same,3.47e-18
+studierkepler,nni --spr,continuous,22,32,same,6.94e-18
+studierkepler,nni --spr,continuous,23,5,same,0
+studierkepler,nni --spr,continuous,24,18,same,6.94e-18
+studierkepler,nni --spr,continuous,25,22,same,6.94e-18
+studierkepler,nni --spr,continuous,26,35,same,6.94e-18
+studierkepler,nni --spr,continuous,27,4,same,3.47e-18
+studierkepler,nni --spr,continuous,28,28,same,6.94e-18
+studierkepler,nni --spr,continuous,29,38,same,6.94e-18
+studierkepler,nni --spr,continuous,30,7,same,0
+studierkepler,nni --spr,continuous,31,24,same,6.94e-18
+studierkepler,nni --spr,continuous,32,36,same,6.94e-18
+studierkepler,nni --spr,continuous,33,36,same,6.94e-18
+studierkepler,nni --spr,continuous,34,6,same,0
+studierkepler,nni --spr,continuous,35,7,same,0
+studierkepler,nni --spr,continuous,36,18,same,6.94e-18
+studierkepler,nni --spr,continuous,37,9,same,6.94e-18
+studierkepler,nni --spr,continuous,38,13,same,3.47e-18
+studierkepler,nni --spr,continuous,39,40,same,6.94e-18
+studierkepler,nni --spr,additive,0,35,same,6.94e-18
+studierkepler,nni --spr,additive,1,20,same,4.12e-18
+studierkepler,nni --spr,additive,2,31,same,3.9e-18
+studierkepler,nni --spr,additive,3,34,same,6.94e-18
+studierkepler,nni --spr,additive,4,28,same,4.55e-18
+studierkepler,nni --spr,additive,5,27,same,4.34e-18
+studierkepler,nni --spr,additive,6,20,same,6.94e-18
+studierkepler,nni --spr,additive,7,38,same,4.77e-18
+studierkepler,nni --spr,additive,8,30,same,4.77e-18
+studierkepler,nni --spr,additive,9,17,same,4.12e-18
+studierkepler,nni --spr,additive,10,32,same,4.99e-18
+studierkepler,nni --spr,additive,11,8,same,4.23e-18
+studierkepler,nni --spr,additive,12,25,same,4.88e-18
+studierkepler,nni --spr,additive,13,35,same,4.34e-18
+studierkepler,nni --spr,additive,14,9,same,4.34e-18
+studierkepler,nni --spr,additive,15,38,same,6.94e-18
+studierkepler,nni --spr,additive,16,23,same,4.5e-18
+studierkepler,nni --spr,additive,17,31,same,6.94e-18
+studierkepler,nni --spr,additive,18,33,same,5.2e-18
+studierkepler,nni --spr,additive,19,22,same,6.94e-18
+studierkepler,nni --spr,additive,20,37,same,6.94e-18
+studierkepler,nni --spr,additive,21,13,same,3.9e-18
+studierkepler,nni --spr,additive,22,32,same,4.77e-18
+studierkepler,nni --spr,additive,23,5,same,2.17e-19
+studierkepler,nni --spr,additive,24,16,same,4.88e-18
+studierkepler,nni --spr,additive,25,20,same,4.99e-18
+studierkepler,nni --spr,additive,26,35,same,6.94e-18
+studierkepler,nni --spr,additive,27,4,same,0
+studierkepler,nni --spr,additive,28,28,same,6.94e-18
+studierkepler,nni --spr,additive,29,38,same,4.99e-18
+studierkepler,nni --spr,additive,30,7,same,1.73e-18
+studierkepler,nni --spr,additive,31,23,same,4.34e-18
+studierkepler,nni --spr,additive,32,36,same,4.77e-18
+studierkepler,nni --spr,additive,33,36,same,5.2e-18
+studierkepler,nni --spr,additive,34,6,same,4.34e-18
+studierkepler,nni --spr,additive,35,7,same,3.47e-18
+studierkepler,nni --spr,additive,36,18,same,4.88e-18
+studierkepler,nni --spr,additive,37,9,same,3.9e-18
+studierkepler,nni --spr,additive,38,13,same,2.6e-18
+studierkepler,nni --spr,additive,39,40,same,6.94e-18
+studierkepler,nni --spr,integer,0,35,same,0
+studierkepler,nni --spr,integer,1,21,same,0
+studierkepler,nni --spr,integer,2,34,same,0
+studierkepler,nni --spr,integer,3,34,same,0
+studierkepler,nni --spr,integer,4,30,same,0
+studierkepler,nni --spr,integer,5,28,same,0
+studierkepler,nni --spr,integer,6,20,same,0
+studierkepler,nni --spr,integer,7,38,same,0
+studierkepler,nni --spr,integer,8,30,same,0
+studierkepler,nni --spr,integer,9,19,same,0
+studierkepler,nni --spr,integer,10,32,same,0
+studierkepler,nni --spr,integer,11,8,same,0
+studierkepler,nni --spr,integer,12,26,same,0
+studierkepler,nni --spr,integer,13,37,same,0
+studierkepler,nni --spr,integer,14,9,same,0
+studierkepler,nni --spr,integer,15,38,same,0
+studierkepler,nni --spr,integer,16,23,same,0
+studierkepler,nni --spr,integer,17,31,same,0
+studierkepler,nni --spr,integer,18,37,same,0
+studierkepler,nni --spr,integer,19,25,same,0
+studierkepler,nni --spr,integer,20,37,same,6.94e-18
+studierkepler,nni --spr,integer,21,15,same,0
+studierkepler,nni --spr,integer,22,32,same,0
+studierkepler,nni --spr,integer,23,5,same,0
+studierkepler,nni --spr,integer,24,18,same,0
+studierkepler,nni --spr,integer,25,22,same,0
+studierkepler,nni --spr,integer,26,35,same,0
+studierkepler,nni --spr,integer,27,4,same,0
+studierkepler,nni --spr,integer,28,28,same,0
+studierkepler,nni --spr,integer,29,38,same,0
+studierkepler,nni --spr,integer,30,7,same,0
+studierkepler,nni --spr,integer,31,24,same,0
+studierkepler,nni --spr,integer,32,36,same,0
+studierkepler,nni --spr,integer,33,36,same,0
+studierkepler,nni --spr,integer,34,6,same,0
+studierkepler,nni --spr,integer,35,7,same,0
+studierkepler,nni --spr,integer,36,18,same,0
+studierkepler,nni --spr,integer,37,9,same,0
+studierkepler,nni --spr,integer,38,13,same,0
+studierkepler,nni --spr,integer,39,40,same,0
+unj,nni,continuous,0,35,same,6.94e-18
+unj,nni,continuous,1,21,same,6.94e-18
+unj,nni,continuous,2,34,same,6.94e-18
+unj,nni,continuous,3,34,same,6.94e-18
+unj,nni,continuous,4,30,same,6.94e-18
+unj,nni,continuous,5,28,same,6.94e-18
+unj,nni,continuous,6,20,same,6.94e-18
+unj,nni,continuous,7,38,same,6.94e-18
+unj,nni,continuous,8,30,same,6.94e-18
+unj,nni,continuous,9,19,same,6.94e-18
+unj,nni,continuous,10,32,same,6.94e-18
+unj,nni,continuous,11,8,same,4.34e-18
+unj,nni,continuous,12,26,same,6.94e-18
+unj,nni,continuous,13,37,same,6.94e-18
+unj,nni,continuous,14,9,same,0
+unj,nni,continuous,15,38,same,6.94e-18
+unj,nni,continuous,16,23,same,6.94e-18
+unj,nni,continuous,17,31,same,6.94e-18
+unj,nni,continuous,18,37,same,6.94e-18
+unj,nni,continuous,19,25,same,6.94e-18
+unj,nni,continuous,20,37,same,6.94e-18
+unj,nni,continuous,21,15,same,6.94e-18
+unj,nni,continuous,22,32,same,6.94e-18
+unj,nni,continuous,23,5,same,0
+unj,nni,continuous,24,18,same,6.94e-18
+unj,nni,continuous,25,22,same,6.94e-18
+unj,nni,continuous,26,35,same,6.94e-18
+unj,nni,continuous,27,4,same,0
+unj,nni,continuous,28,28,same,6.94e-18
+unj,nni,continuous,29,38,same,6.94e-18
+unj,nni,continuous,30,7,same,0
+unj,nni,continuous,31,24,same,6.94e-18
+unj,nni,continuous,32,36,same,6.94e-18
+unj,nni,continuous,33,36,same,6.94e-18
+unj,nni,continuous,34,6,same,0
+unj,nni,continuous,35,7,same,3.47e-18
+unj,nni,continuous,36,18,same,6.94e-18
+unj,nni,continuous,37,9,same,6.94e-18
+unj,nni,continuous,38,13,same,3.47e-18
+unj,nni,continuous,39,40,same,6.94e-18
+unj,nni,additive,0,35,same,6.94e-18
+unj,nni,additive,1,20,same,4.77e-18
+unj,nni,additive,2,31,same,6.94e-18
+unj,nni,additive,3,34,same,6.94e-18
+unj,nni,additive,4,28,same,4.77e-18
+unj,nni,additive,5,27,same,4.77e-18
+unj,nni,additive,6,20,same,6.94e-18
+unj,nni,additive,7,38,same,6.94e-18
+unj,nni,additive,8,30,same,4.12e-18
+unj,nni,additive,9,17,same,4.77e-18
+unj,nni,additive,10,32,same,4.88e-18
+unj,nni,additive,11,8,same,3.79e-18
+unj,nni,additive,12,25,same,4.77e-18
+unj,nni,additive,13,35,same,4.34e-18
+unj,nni,additive,14,9,same,3.9e-18
+unj,nni,additive,15,38,same,6.94e-18
+unj,nni,additive,16,23,same,6.94e-18
+unj,nni,additive,17,31,same,6.94e-18
+unj,nni,additive,18,33,same,6.94e-18
+unj,nni,additive,19,22,same,4.34e-18
+unj,nni,additive,20,37,same,6.94e-18
+unj,nni,additive,21,13,same,4.34e-18
+unj,nni,additive,22,32,same,4.93e-18
+unj,nni,additive,23,5,same,8.67e-19
+unj,nni,additive,24,16,same,6.94e-18
+unj,nni,additive,25,20,same,4.12e-18
+unj,nni,additive,26,35,same,6.94e-18
+unj,nni,additive,27,4,same,3.47e-18
+unj,nni,additive,28,28,same,4.88e-18
+unj,nni,additive,29,38,same,6.94e-18
+unj,nni,additive,30,7,same,2.17e-18
+unj,nni,additive,31,23,same,6.94e-18
+unj,nni,additive,32,36,same,3.9e-18
+unj,nni,additive,33,36,same,5.2e-18
+unj,nni,additive,34,6,same,4.77e-18
+unj,nni,additive,35,7,same,3.9e-18
+unj,nni,additive,36,18,same,4.72e-18
+unj,nni,additive,37,9,same,6.94e-18
+unj,nni,additive,38,13,same,4.88e-18
+unj,nni,additive,39,40,same,6.94e-18
+unj,nni,integer,0,35,same,0
+unj,nni,integer,1,21,same,0
+unj,nni,integer,2,34,same,0
+unj,nni,integer,3,34,same,0
+unj,nni,integer,4,30,same,0
+unj,nni,integer,5,28,same,0
+unj,nni,integer,6,20,same,0
+unj,nni,integer,7,38,same,0
+unj,nni,integer,8,30,same,0
+unj,nni,integer,9,19,same,0
+unj,nni,integer,10,32,same,6.94e-18
+unj,nni,integer,11,8,same,0
+unj,nni,integer,12,26,same,0
+unj,nni,integer,13,37,same,0
+unj,nni,integer,14,9,same,0
+unj,nni,integer,15,38,same,0
+unj,nni,integer,16,23,same,0
+unj,nni,integer,17,31,same,0
+unj,nni,integer,18,37,same,0
+unj,nni,integer,19,25,same,0
+unj,nni,integer,20,37,same,0
+unj,nni,integer,21,15,same,0
+unj,nni,integer,22,32,same,0
+unj,nni,integer,23,5,same,0
+unj,nni,integer,24,18,same,0
+unj,nni,integer,25,22,same,0
+unj,nni,integer,26,35,same,0
+unj,nni,integer,27,4,same,0
+unj,nni,integer,28,28,same,0
+unj,nni,integer,29,38,same,0
+unj,nni,integer,30,7,same,0
+unj,nni,integer,31,24,same,0
+unj,nni,integer,32,36,same,0
+unj,nni,integer,33,36,same,0
+unj,nni,integer,34,6,same,0
+unj,nni,integer,35,7,same,0
+unj,nni,integer,36,18,same,0
+unj,nni,integer,37,9,same,0
+unj,nni,integer,38,13,same,0
+unj,nni,integer,39,40,same,0
+unj,spr,continuous,0,35,same,6.94e-18
+unj,spr,continuous,1,21,same,6.94e-18
+unj,spr,continuous,2,34,same,6.94e-18
+unj,spr,continuous,3,34,same,6.94e-18
+unj,spr,continuous,4,30,same,6.94e-18
+unj,spr,continuous,5,28,same,6.94e-18
+unj,spr,continuous,6,20,same,6.94e-18
+unj,spr,continuous,7,38,same,6.94e-18
+unj,spr,continuous,8,30,same,6.94e-18
+unj,spr,continuous,9,19,same,6.94e-18
+unj,spr,continuous,10,32,same,6.94e-18
+unj,spr,continuous,11,8,same,4.34e-18
+unj,spr,continuous,12,26,same,6.94e-18
+unj,spr,continuous,13,37,same,6.94e-18
+unj,spr,continuous,14,9,same,0
+unj,spr,continuous,15,38,same,6.94e-18
+unj,spr,continuous,16,23,same,6.94e-18
+unj,spr,continuous,17,31,same,6.94e-18
+unj,spr,continuous,18,37,same,6.94e-18
+unj,spr,continuous,19,25,same,6.94e-18
+unj,spr,continuous,20,37,same,6.94e-18
+unj,spr,continuous,21,15,same,3.47e-18
+unj,spr,continuous,22,32,same,6.94e-18
+unj,spr,continuous,23,5,same,0
+unj,spr,continuous,24,18,same,6.94e-18
+unj,spr,continuous,25,22,same,6.94e-18
+unj,spr,continuous,26,35,same,6.94e-18
+unj,spr,continuous,27,4,same,0
+unj,spr,continuous,28,28,same,6.94e-18
+unj,spr,continuous,29,38,same,6.94e-18
+unj,spr,continuous,30,7,same,0
+unj,spr,continuous,31,24,same,6.94e-18
+unj,spr,continuous,32,36,same,6.94e-18
+unj,spr,continuous,33,36,same,6.94e-18
+unj,spr,continuous,34,6,same,0
+unj,spr,continuous,35,7,same,3.47e-18
+unj,spr,continuous,36,18,same,6.94e-18
+unj,spr,continuous,37,9,same,6.94e-18
+unj,spr,continuous,38,13,same,3.47e-18
+unj,spr,continuous,39,40,same,6.94e-18
+unj,spr,additive,0,35,same,6.94e-18
+unj,spr,additive,1,20,same,4.77e-18
+unj,spr,additive,2,31,same,6.94e-18
+unj,spr,additive,3,34,same,6.94e-18
+unj,spr,additive,4,28,same,3.69e-18
+unj,spr,additive,5,27,same,4.34e-18
+unj,spr,additive,6,20,same,6.94e-18
+unj,spr,additive,7,38,same,6.94e-18
+unj,spr,additive,8,30,same,4.99e-18
+unj,spr,additive,9,17,same,4.77e-18
+unj,spr,additive,10,32,same,4.88e-18
+unj,spr,additive,11,8,same,3.79e-18
+unj,spr,additive,12,25,same,4.88e-18
+unj,spr,additive,13,35,same,4.34e-18
+unj,spr,additive,14,9,same,3.9e-18
+unj,spr,additive,15,38,same,6.94e-18
+unj,spr,additive,16,23,same,6.94e-18
+unj,spr,additive,17,31,same,6.94e-18
+unj,spr,additive,18,33,same,6.94e-18
+unj,spr,additive,19,22,same,4.34e-18
+unj,spr,additive,20,37,same,6.94e-18
+unj,spr,additive,21,13,same,4.34e-18
+unj,spr,additive,22,32,same,4.93e-18
+unj,spr,additive,23,5,same,8.67e-19
+unj,spr,additive,24,16,same,6.94e-18
+unj,spr,additive,25,20,same,4.12e-18
+unj,spr,additive,26,35,same,6.94e-18
+unj,spr,additive,27,4,same,3.47e-18
+unj,spr,additive,28,28,same,4.88e-18
+unj,spr,additive,29,38,same,6.94e-18
+unj,spr,additive,30,7,same,2.17e-18
+unj,spr,additive,31,23,same,4.34e-18
+unj,spr,additive,32,36,same,4.77e-18
+unj,spr,additive,33,36,same,6.94e-18
+unj,spr,additive,34,6,same,4.77e-18
+unj,spr,additive,35,7,same,3.9e-18
+unj,spr,additive,36,18,same,4.72e-18
+unj,spr,additive,37,9,same,6.94e-18
+unj,spr,additive,38,13,same,4.88e-18
+unj,spr,additive,39,40,same,6.94e-18
+unj,spr,integer,0,35,same,0
+unj,spr,integer,1,21,same,0
+unj,spr,integer,2,34,same,0
+unj,spr,integer,3,34,same,0
+unj,spr,integer,4,30,same,0
+unj,spr,integer,5,28,same,0
+unj,spr,integer,6,20,same,0
+unj,spr,integer,7,38,same,0
+unj,spr,integer,8,30,same,0
+unj,spr,integer,9,19,same,0
+unj,spr,integer,10,32,same,6.94e-18
+unj,spr,integer,11,8,same,0
+unj,spr,integer,12,26,same,0
+unj,spr,integer,13,37,same,0
+unj,spr,integer,14,9,same,0
+unj,spr,integer,15,38,same,0
+unj,spr,integer,16,23,same,0
+unj,spr,integer,17,31,same,0
+unj,spr,integer,18,37,same,0
+unj,spr,integer,19,25,same,0
+unj,spr,integer,20,37,same,0
+unj,spr,integer,21,15,same,0
+unj,spr,integer,22,32,same,0
+unj,spr,integer,23,5,same,0
+unj,spr,integer,24,18,same,0
+unj,spr,integer,25,22,same,0
+unj,spr,integer,26,35,same,0
+unj,spr,integer,27,4,same,0
+unj,spr,integer,28,28,same,0
+unj,spr,integer,29,38,same,0
+unj,spr,integer,30,7,same,0
+unj,spr,integer,31,24,same,0
+unj,spr,integer,32,36,same,0
+unj,spr,integer,33,36,same,0
+unj,spr,integer,34,6,same,0
+unj,spr,integer,35,7,same,0
+unj,spr,integer,36,18,same,0
+unj,spr,integer,37,9,same,0
+unj,spr,integer,38,13,same,0
+unj,spr,integer,39,40,same,0
+unj,nni --spr,continuous,0,35,same,6.94e-18
+unj,nni --spr,continuous,1,21,same,6.94e-18
+unj,nni --spr,continuous,2,34,same,6.94e-18
+unj,nni --spr,continuous,3,34,same,6.94e-18
+unj,nni --spr,continuous,4,30,same,6.94e-18
+unj,nni --spr,continuous,5,28,same,6.94e-18
+unj,nni --spr,continuous,6,20,same,6.94e-18
+unj,nni --spr,continuous,7,38,same,6.94e-18
+unj,nni --spr,continuous,8,30,same,6.94e-18
+unj,nni --spr,continuous,9,19,same,6.94e-18
+unj,nni --spr,continuous,10,32,same,6.94e-18
+unj,nni --spr,continuous,11,8,same,4.34e-18
+unj,nni --spr,continuous,12,26,same,6.94e-18
+unj,nni --spr,continuous,13,37,same,6.94e-18
+unj,nni --spr,continuous,14,9,same,0
+unj,nni --spr,continuous,15,38,same,6.94e-18
+unj,nni --spr,continuous,16,23,same,6.94e-18
+unj,nni --spr,continuous,17,31,same,6.94e-18
+unj,nni --spr,continuous,18,37,same,6.94e-18
+unj,nni --spr,continuous,19,25,same,6.94e-18
+unj,nni --spr,continuous,20,37,same,6.94e-18
+unj,nni --spr,continuous,21,15,same,3.47e-18
+unj,nni --spr,continuous,22,32,same,6.94e-18
+unj,nni --spr,continuous,23,5,same,0
+unj,nni --spr,continuous,24,18,same,6.94e-18
+unj,nni --spr,continuous,25,22,same,6.94e-18
+unj,nni --spr,continuous,26,35,same,6.94e-18
+unj,nni --spr,continuous,27,4,same,0
+unj,nni --spr,continuous,28,28,same,6.94e-18
+unj,nni --spr,continuous,29,38,same,6.94e-18
+unj,nni --spr,continuous,30,7,same,0
+unj,nni --spr,continuous,31,24,same,6.94e-18
+unj,nni --spr,continuous,32,36,same,6.94e-18
+unj,nni --spr,continuous,33,36,same,6.94e-18
+unj,nni --spr,continuous,34,6,same,0
+unj,nni --spr,continuous,35,7,same,3.47e-18
+unj,nni --spr,continuous,36,18,same,6.94e-18
+unj,nni --spr,continuous,37,9,same,6.94e-18
+unj,nni --spr,continuous,38,13,same,3.47e-18
+unj,nni --spr,continuous,39,40,same,6.94e-18
+unj,nni --spr,additive,0,35,same,6.94e-18
+unj,nni --spr,additive,1,20,same,4.77e-18
+unj,nni --spr,additive,2,31,same,6.94e-18
+unj,nni --spr,additive,3,34,same,6.94e-18
+unj,nni --spr,additive,4,28,same,4.77e-18
+unj,nni --spr,additive,5,27,same,4.34e-18
+unj,nni --spr,additive,6,20,same,6.94e-18
+unj,nni --spr,additive,7,38,same,6.94e-18
+unj,nni --spr,additive,8,30,same,4.12e-18
+unj,nni --spr,additive,9,17,same,4.77e-18
+unj,nni --spr,additive,10,32,same,4.88e-18
+unj,nni --spr,additive,11,8,same,3.79e-18
+unj,nni --spr,additive,12,25,same,4.88e-18
+unj,nni --spr,additive,13,35,same,4.34e-18
+unj,nni --spr,additive,14,9,same,3.9e-18
+unj,nni --spr,additive,15,38,same,6.94e-18
+unj,nni --spr,additive,16,23,same,6.94e-18
+unj,nni --spr,additive,17,31,same,6.94e-18
+unj,nni --spr,additive,18,33,same,6.94e-18
+unj,nni --spr,additive,19,22,same,4.34e-18
+unj,nni --spr,additive,20,37,same,6.94e-18
+unj,nni --spr,additive,21,13,same,4.34e-18
+unj,nni --spr,additive,22,32,same,4.93e-18
+unj,nni --spr,additive,23,5,same,8.67e-19
+unj,nni --spr,additive,24,16,same,6.94e-18
+unj,nni --spr,additive,25,20,same,4.12e-18
+unj,nni --spr,additive,26,35,same,6.94e-18
+unj,nni --spr,additive,27,4,same,3.47e-18
+unj,nni --spr,additive,28,28,same,4.88e-18
+unj,nni --spr,additive,29,38,same,6.94e-18
+unj,nni --spr,additive,30,7,same,2.17e-18
+unj,nni --spr,additive,31,23,same,4.34e-18
+unj,nni --spr,additive,32,36,same,4.77e-18
+unj,nni --spr,additive,33,36,same,5.2e-18
+unj,nni --spr,additive,34,6,same,4.77e-18
+unj,nni --spr,additive,35,7,same,3.9e-18
+unj,nni --spr,additive,36,18,same,4.72e-18
+unj,nni --spr,additive,37,9,same,6.94e-18
+unj,nni --spr,additive,38,13,same,4.88e-18
+unj,nni --spr,additive,39,40,same,6.94e-18
+unj,nni --spr,integer,0,35,same,0
+unj,nni --spr,integer,1,21,same,0
+unj,nni --spr,integer,2,34,same,0
+unj,nni --spr,integer,3,34,same,0
+unj,nni --spr,integer,4,30,same,0
+unj,nni --spr,integer,5,28,same,0
+unj,nni --spr,integer,6,20,same,0
+unj,nni --spr,integer,7,38,same,0
+unj,nni --spr,integer,8,30,same,0
+unj,nni --spr,integer,9,19,same,0
+unj,nni --spr,integer,10,32,same,6.94e-18
+unj,nni --spr,integer,11,8,same,0
+unj,nni --spr,integer,12,26,same,0
+unj,nni --spr,integer,13,37,same,0
+unj,nni --spr,integer,14,9,same,0
+unj,nni --spr,integer,15,38,same,0
+unj,nni --spr,integer,16,23,same,0
+unj,nni --spr,integer,17,31,same,0
+unj,nni --spr,integer,18,37,same,0
+unj,nni --spr,integer,19,25,same,0
+unj,nni --spr,integer,20,37,same,0
+unj,nni --spr,integer,21,15,same,0
+unj,nni --spr,integer,22,32,same,0
+unj,nni --spr,integer,23,5,same,0
+unj,nni --spr,integer,24,18,same,0
+unj,nni --spr,integer,25,22,same,0
+unj,nni --spr,integer,26,35,same,0
+unj,nni --spr,integer,27,4,same,0
+unj,nni --spr,integer,28,28,same,0
+unj,nni --spr,integer,29,38,same,0
+unj,nni --spr,integer,30,7,same,0
+unj,nni --spr,integer,31,24,same,0
+unj,nni --spr,integer,32,36,same,0
+unj,nni --spr,integer,33,36,same,0
+unj,nni --spr,integer,34,6,same,0
+unj,nni --spr,integer,35,7,same,0
+unj,nni --spr,integer,36,18,same,0
+unj,nni --spr,integer,37,9,same,0
+unj,nni --spr,integer,38,13,same,0
+unj,nni --spr,integer,39,40,same,0

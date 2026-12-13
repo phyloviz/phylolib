@@ -1,0 +1,25 @@
+dataset,order,distance,pairs,pairs_at_another_tree_distance,phylolib_total_length,grapetree_total_length,result
+mlst500.tsv,as given,asymmetric,124750,30088,988.0,988.0,different tree
+mlst500.tsv,as given,wgmlst,124750,30088,988.0,988.0,different tree
+mlst500.tsv,GrapeTree's,asymmetric,124750,0,988.0,988.0,same tree
+mlst500.tsv,GrapeTree's,wgmlst,124750,0,988.0,988.0,same tree
+mlst1000.tsv,as given,asymmetric,499500,175015,1875.0,1873.0,different tree
+mlst1000.tsv,as given,wgmlst,499500,175015,1875.0,1873.0,different tree
+mlst1000.tsv,GrapeTree's,asymmetric,499500,0,1873.0,1873.0,same tree
+mlst1000.tsv,GrapeTree's,wgmlst,499500,0,1873.0,1873.0,same tree
+miss400.tsv,as given,asymmetric,79800,0,9300.0,9300.0,same tree
+miss400.tsv,as given,wgmlst,79800,0,9238.0,9238.0,same tree
+miss400.tsv,GrapeTree's,asymmetric,79800,0,9300.0,9300.0,same tree
+miss400.tsv,GrapeTree's,wgmlst,79800,0,9238.0,9238.0,same tree
+hash400.tsv,as given,asymmetric,79800,0,9300.0,9300.0,same tree
+hash400.tsv,as given,wgmlst,79800,0,9238.0,9238.0,same tree
+hash400.tsv,GrapeTree's,asymmetric,79800,0,9300.0,9300.0,same tree
+hash400.tsv,GrapeTree's,wgmlst,79800,0,9238.0,9238.0,same tree
+cg1200.tsv,as given,asymmetric,719400,0,22083.0,22083.0,same tree
+cg1200.tsv,as given,wgmlst,719400,0,21514.0,21514.0,same tree
+cg1200.tsv,GrapeTree's,asymmetric,719400,0,22083.0,22083.0,same tree
+cg1200.tsv,GrapeTree's,wgmlst,719400,0,21514.0,21514.0,same tree
+Listeria_alleles.tsv,as given,asymmetric,373680,0,69241.0,69241.0,same tree
+Listeria_alleles.tsv,as given,wgmlst,373680,0,69169.0,69169.0,same tree
+Listeria_alleles.tsv,GrapeTree's,asymmetric,373680,0,69241.0,69241.0,same tree
+Listeria_alleles.tsv,GrapeTree's,wgmlst,373680,0,69169.0,69169.0,same tree

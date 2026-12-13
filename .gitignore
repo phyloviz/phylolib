@@ -147,3 +147,11 @@ nextflow
 .nextflow/
 results
 work/
+
+### Data of other studies, downloaded for the benchmark and the examples (see benchmark/README.md)
+benchmark/bigsdb.txt*
+benchmark/Screenshot*
+Lm_public/
+
+### Test datasets that benchmark/validation/validate.py writes (python3 validate.py datasets)
+benchmark/validation/data/
