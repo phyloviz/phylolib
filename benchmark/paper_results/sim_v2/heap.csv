@@ -29,3 +29,7 @@ nj_sequences,5000,6144,126,10.57,257.37,10,
 cluster_bounds_sequences,5000,6144,24,2.01,31.42,11,
 me_nni_spr,500,6144,33,277.38,3.53,11,
 me_nni_spr,1000,6144,120,251.91,36.01,10,
+nj_sequences_jc,500,6144,12,100.87,0.97,9,finished even with the smallest heap tried
+nj_sequences_jc,1000,6144,15,31.49,9.16,11,
+nj_sequences_jc,2000,6144,45,23.60,18.74,11,
+nj_sequences_jc,5000,6144,126,10.57,268.39,10,
