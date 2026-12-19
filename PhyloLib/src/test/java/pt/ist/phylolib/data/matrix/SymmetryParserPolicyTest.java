@@ -36,12 +36,13 @@ public class SymmetryParserPolicyTest {
 
     @Test
     public void parse_ForceDenseChangesStorageButNotBoundedGoeBurstOutput() {
-        Matrix sparse = new TestSymmetric(10).parse(rows(), new DistanceScope.Bounded(2), false);
-        Matrix dense = new TestSymmetric(10).parse(rows(), new DistanceScope.Bounded(2), true);
+        // goeBURST at level 2 still counts variants up to triple-locus ones, so it needs distances up to 3
+        Matrix sparse = new TestSymmetric(10).parse(rows(), new DistanceScope.Bounded(3), false);
+        Matrix dense = new TestSymmetric(10).parse(rows(), new DistanceScope.Bounded(3), true);
 
-        assertEquals(sparse.distanceScope(), new DistanceScope.Bounded(2));
+        assertEquals(sparse.distanceScope(), new DistanceScope.Bounded(3));
         assertEquals(dense.distanceScope(), DistanceScope.Complete.INSTANCE);
-        assertEquals(goeBurst(2).requiredDistanceScope(), new DistanceScope.Bounded(2));
+        assertEquals(goeBurst(2).requiredDistanceScope(), new DistanceScope.Bounded(3));
         assertEquals(goeBurst(2).process(sparse).edges().toList(), goeBurst(2).process(dense).edges().toList());
     }
 

@@ -26,49 +26,286 @@ The Javadoc documentation of the library can be found [here](https://phyloviz.gi
 
 ## Usage
 
-To execute a command of this command line application you should type the name of the library followed by the command
-name, respective type and options. The usage of this command line application can be retrieved by running the command
-```phylolib help``` and looks like the following:
+A PhyloLib run is one or more commands joined by `:`. Each command is written as its name, its type and its options:
+
+```
+phylolib <command> <type> [options] : <command> <type> [options] : ...
+```
+
+Running `phylolib help` prints the commands and options:
 
 ```
 Usage:
     phylolib help
-    phylolib distance (hamming|grapetree|kimura) [options]
+    phylolib filter (loci|isolates) [options]
+    phylolib cluster (bounds) [options]
+    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
     phylolib optimization (lbr) [options]
+    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
 
 Options:
-    -o=<file>      --out=<file>       Output file as <format>:<location> with format being (asymmetric|symmetric|newick|nexus)
-    -d=<file>      --dataset=<file>   Input dataset file as <format>:<location> with format being (fasta|ml|snp)
-    -m=<file>      --matrix=<file>    Input distance matrix file as <format>:<location> with format being (asymmetric|symmetric)
-    -t=<file>      --tree=<file>      Input phylogenetic tree file as <format>:<location> with format being (newick|nexus)
-    -l=<number>    --lvs=<number>     Limit of locus variants to consider using goeBURST algorithm [default: 3]
-    -f             --force-dense      Explicitly force heap-backed dense storage, overriding the automatic memory budget.
+    -o=<file>      --out=<file>       Where to write the result of the command it is given to, as <format>:<location>, with format (asymmetric|symmetric) for a matrix, (newick|nexus) for a tree or (tsv) for clusters
+    -d=<file>      --dataset=<file>   Profiles to analyse, as <format>:<location> with format (fasta|ml|snp); give it to the first command that uses profiles
+    -m=<file>      --matrix=<file>    Distance matrix to use instead of computing one, as <format>:<location> with format (asymmetric|symmetric)
+    -t=<file>      --tree=<file>      Tree to optimize or to give new branch lengths instead of inferring one, as <format>:<location> with format (newick|nexus)
+    -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this; ties are broken as in PHYLOViZ [default: 3]
+    -f             --force-dense      goeburst, goeburstfullmst: keeps every distance in memory even when it exceeds the automatic 320 MiB budget
+                   --threshold=<p>    filter loci: smallest proportion, from 0 to 1, of profiles that must call a locus to keep it; filter isolates: smallest proportion of loci a profile must call to keep it [default: 0.95]
+                   --cutoff=<number>  cluster bounds: largest number of differing loci between two profiles of the same cluster (required)
+                   --tiebreak=<name>  edmonds: ranks the profiles from the most central (eburst|harmonic), rounds each distance to a whole number of loci and, among equal distances, prefers the edge from the more central profile, as GrapeTree's MSTree V2 (which uses harmonic)
+                   --shortcut=<n>     edmonds: first attaches each profile to a more central profile at most n loci away, as GrapeTree's MSTree V2; auto is 2, 5, 10 or 20 by number of profiles
+                   --weights=<name>   lbr: ranks the profiles from the most central (harmonic|eburst) to recraft branches, as GrapeTree's MSTree V2 [default: harmonic]
 ```
 
-`algorithm goeburst` remains the threshold-limited goeBURST implementation and uses `--lvs` (default: 3). When
-estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it may use threshold-filtered
-storage retaining only distances through that bound; `--force-dense` retains all distances instead without changing
-goeBURST's threshold semantics.
+### Commands
+
+Whatever the order in which they are written, commands run in the order of the workflow below. Commands of the same
+kind that can be repeated, such as `filter` and `optimization`, run in the order given.
+
+| Command | What it does | Takes | Gives |
+|---|---|---|---|
+| `filter` | removes loci or profiles with too many missing calls | profiles | profiles |
+| `cluster` | groups profiles at a cutoff, telling which memberships hold whatever the missing calls are | profiles | clusters (`tsv`) |
+| `distance` | computes the distance between every pair of profiles | profiles | matrix |
+| `correction` | corrects distances for multiple substitutions at a site (sequence data) | matrix | matrix |
+| `algorithm` | infers a tree or minimum spanning tree from the distances | matrix | tree |
+| `optimization` | improves a tree by local rearrangements: `lbr` is the local branch recrafting of GrapeTree's MSTree V2 | tree | tree |
+| `lengths` | keeps the edges of a tree and sets each branch length to the distance between the two profiles it joins | tree and profiles | tree |
+
+Input comes from the option of the first command that needs it (`--dataset`, `--matrix` or `--tree`), and each later
+command uses the result of the one before. A command writes its result only if it is given `--out`.
+
+### Options
+
+| Option | Used by | Purpose | Default |
+|---|---|---|---|
+| `-d`, `--dataset=<format>:<file>` | the first command that uses profiles | the profiles to analyse; `ml` for allelic profiles (MLST, cgMLST), `fasta` or `snp` for sequences | — |
+| `-m`, `--matrix=<format>:<file>` | `correction`, `algorithm` | a distance matrix to use instead of computing one; `symmetric` or `asymmetric` | — |
+| `-t`, `--tree=<format>:<file>` | `optimization`, `lengths` | a tree to optimize or to give new branch lengths instead of inferring one; `newick` or `nexus` | — |
+| `-o`, `--out=<format>:<file>` | any command | where to write that command's result: `symmetric` or `asymmetric` for a matrix, `newick` or `nexus` for a tree, `tsv` for clusters | not written |
+| `--threshold=<p>` | `filter loci`, `filter isolates` | `filter loci` keeps a locus if at least this proportion of profiles call it; `filter isolates` keeps a profile if it calls at least this proportion of loci | 0.95 |
+| `--cutoff=<n>` | `cluster bounds` | the largest number of differing loci between two profiles of the same cluster, such as an outbreak cut-off | required |
+| `--tiebreak=<name>` | `edmonds` | ranks the profiles from the most central, by `eburst` (most single-locus variants, as goeBURST) or `harmonic` (smallest harmonic mean distance); rounds each distance to a whole number of loci and, among edges of equal length, prefers the one from the more central profile. GrapeTree's MSTree V2 uses `harmonic` | exact Edmonds |
+| `--shortcut=<n>` | `edmonds` | before Edmonds, attaches each profile directly to a more central profile at most n loci away, as GrapeTree's MSTree V2 does; `auto` is 2, 5, 10 or 20 for fewer than 3000, 10000, 30000 or more profiles | none |
+| `--weights=<name>` | `lbr` | how `lbr` ranks the profiles from the most central, `harmonic` or `eburst`, as for `--tiebreak` | harmonic |
+| `-l`, `--lvs=<n>` | `goeburst` | the level ℓ: links only profiles differing at no more than this many loci; each connected group is a clonal complex. Ties are broken as in PHYLOViZ (see below) | 3 |
+| `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
+
+### Examples
+
+**Clonal complexes from cgMLST profiles.** Keep the loci called in at least 95% of the isolates, ignore the remaining
+missing calls pair by pair, and link profiles that differ at up to 7 loci with goeBURST:
+
+```
+phylolib filter loci --threshold=0.95 --dataset=ml:profiles.tsv : distance hamming : algorithm goeburst --lvs=7 --out=newick:goeburst.nwk
+```
+
+**Also drop poorly assembled isolates, before choosing the loci.** Remove isolates calling fewer than 90% of the loci
+first, then keep the loci called in 95% of the remaining isolates, so that a few poor assemblies do not push good loci
+below the threshold:
+
+```
+phylolib filter isolates --threshold=0.9 --dataset=ml:profiles.tsv : filter loci --threshold=0.95 : distance hamming : algorithm goeburst --out=newick:goeburst.nwk
+```
+
+**Also drop poorly assembled isolates, after choosing the loci (as ReporTree does).** Keep the loci called in 95% of
+all isolates first, then remove the isolates calling fewer than 90% of those loci. This is ReporTree's
+`--site-inclusion 0.95 --loci-called 0.9`, and keeps the same loci and isolates:
+
+```
+phylolib filter loci --threshold=0.95 --dataset=ml:profiles.tsv : filter isolates --threshold=0.9 : distance hamming : algorithm goeburst --out=newick:goeburst.nwk
+```
+
+**GrapeTree's MSTree V2.** The same tree as `grapetree -p profiles.tsv -m MSTreeV2`: the asymmetric distance, the
+Edmonds tree prepared as MSTree V2 prepares it, local branch recrafting, and branches labelled in allelic differences:
+
+```
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds --tiebreak=harmonic --shortcut=auto : optimization lbr : lengths hamming --out=newick:mstreev2.nwk
+```
+
+**MSTree V2 for a wgMLST scheme.** Accessory loci may be truly absent rather than missing, so use the wgMLST variant
+of the asymmetric distance, which charges a missing locus by how common that locus is (GrapeTree's `--wgMLST`):
+
+```
+phylolib distance wgmlst --dataset=ml:wgmlst_profiles.tsv : algorithm edmonds --tiebreak=harmonic --shortcut=auto : optimization lbr : lengths hamming --out=newick:mstreev2_wgmlst.nwk
+```
+
+**MSTree V2 without branch recrafting.** Leave out `optimization lbr` (GrapeTree's `-m MSTree -x asymmetric
+--heuristic harmonic`):
+
+```
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds --tiebreak=harmonic --shortcut=auto : lengths hamming --out=newick:mst.nwk
+```
+
+**MSTree V2 ranking profiles as goeBURST does.** Rank the profiles by their single-, double-, … locus variants instead
+of their harmonic mean distance, both to break ties and to recraft (GrapeTree's `-m MSTree -x asymmetric --heuristic
+eBurst --recraft`):
+
+```
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds --tiebreak=eburst --shortcut=auto : optimization lbr --weights=eburst : lengths hamming --out=newick:mstreev2_eburst.nwk
+```
+
+**Branch lengths in allelic differences.** Choose the edges with the asymmetric distance but label each branch with
+the number of loci, called in both profiles, at which the two profiles differ, as GrapeTree does:
+
+```
+phylolib distance asymmetric --dataset=ml:profiles.tsv : algorithm edmonds : lengths hamming --out=newick:mst.nwk
+```
+
+**Which outbreak clusters hold whatever the missing calls are.** Group isolates within 10 allelic differences and
+write, for each isolate, its certain cluster, its possible cluster and how many of its pairs are undetermined:
+
+```
+phylolib filter loci --threshold=0.95 --dataset=ml:profiles.tsv : cluster bounds --cutoff=10 --out=tsv:clusters.tsv
+```
+
+**Compare missing-data models.** Write the matrix of each model and compare them, for example in a spreadsheet:
+
+```
+phylolib distance hamming --dataset=ml:profiles.tsv --out=symmetric:hamming.txt
+phylolib distance missingasdifference --dataset=ml:profiles.tsv --out=symmetric:missingasdifference.txt
+phylolib distance pairdelete --dataset=ml:profiles.tsv --out=symmetric:pairdelete.txt
+```
+
+**A tree from aligned sequences.** Compute Kimura two-parameter distances and join neighbours:
+
+```
+phylolib distance kimura --dataset=fasta:alignment.fasta : algorithm saitounei --out=newick:nj.nwk
+```
+
+**A tree from an existing matrix.** Skip the distance step and read the matrix instead:
+
+```
+phylolib algorithm upgma --matrix=symmetric:distances.txt --out=newick:upgma.nwk
+```
+
+### goeBURST and memory
+
+`algorithm goeburst` computes goeBURST at level `--lvs` (default: 3) as the PHYLOViZ desktop application does, and
+gives the same trees. Profiles at most ℓ loci apart are linked and each connected group is a clonal complex. Within
+each clonal complex the edges are chosen, among those of equal distance, by the single-, double- and triple-locus
+variants and the profiles further away, counted within the clonal complex, then by frequency and then by id.
+Identical profiles are handled as one sequence type whose frequency is the number of isolates, and each copy is
+attached to it with a branch of length 0 (this needs `--dataset`; with `--matrix` alone every profile has frequency
+1). When estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it may use
+threshold-filtered storage retaining only distances through ℓ, or through 3 if ℓ is smaller, as the triple-locus
+variants are always counted; `--force-dense` retains all distances instead without changing goeBURST's results.
 `algorithm goeburstfullmst` builds one complete goeBURST Full MST from a symmetric, complete matrix of positive
 integral LV distances. Matrix-only input has equal-frequency tie semantics because profile frequencies are not stored
 in the matrix format. When estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it
 requires `--force-dense`, because the only current complete-pairwise storage is heap-backed dense storage.
 `--force-dense` changes storage only; it never changes an algorithm's distance scope.
 
-You can also run multiple commands by concatenating them with a ":" character like this:
+### Allelic profiles and missing calls
+
+In `ml` datasets each line is a profile id followed by one allele call per locus, separated by tabs; a first line
+without any allele is a header and is skipped. Alleles are non-negative integers, also written as `INF-12` or `*12`
+(leading zeros are ignored). The allele `0` and the codes `-`, `?`, `N`, `NA`, `LNF`, `PLNF`, `ASM`, `ALM`, `NIPH`,
+`NIPHEM`, `PLOT3`, `PLOT5`, `LOTSC` and `PAMA` (in any case), as well as an empty field, are missing calls. Any other
+value is treated as a missing call at that locus and reported as unrecognised. A profile without any called locus is
+ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
+
+`distance hamming` compares only the loci called in both profiles and counts those that differ (pairwise deletion),
+so a missing call never adds to the distance. `distance asymmetric` compares only the loci called in the second
+profile of each pair, giving an asymmetric matrix of proportions: it is the asymmetric distance of GrapeTree's MSTree V2, on the scale
+as GrapeTree writes it in its distance matrix. Its former name, `grapetree`, still works but is deprecated and logs a
+warning.
+
+`distance wgmlst` is the same asymmetric distance for wgMLST schemes, where an accessory locus can be truly absent
+rather than missing (GrapeTree's `--wgMLST`). A locus missing in a profile but called in the reference does not count as
+a full difference: it counts the proportion of pairs of distinct profiles that both call that locus, close to 1 for a
+core locus and close to 0 for a rare accessory one. Identical profiles count once, as in GrapeTree. On the same data
+its values match those of GrapeTree.
+
+Three more distances treat missing calls in other ways, for comparison: `distance missingasdifference` counts a
+locus with a missing call in either profile as a difference (the largest distance any values of the missing calls
+could give); `distance asallele` treats a missing call as one more allele, so two missing calls match (GrapeTree's
+`-y 2`); and `distance pairdelete` takes the rate of differences over the loci called in both profiles and multiplies
+it by the number of loci, with a pseudocount of 0.01 (GrapeTree's default `-y 0`). `hamming`, `missingasdifference`
+and `asallele` give whole numbers; `pairdelete` does not.
+
+### Filtering loci and isolates
+
+`filter loci` keeps only the loci called in at least a proportion `--threshold` of the profiles, and `filter isolates`
+keeps only the profiles with calls at no less than that proportion of the loci (default 0.95 for both). Filters run
+before any distance, in the order given, and take the dataset, so pass `--dataset` to the first filter:
 
 ```
-phylolib algorithm upgma --out=newick:tree.txt : distance hamming --dataset=ml:dataset.txt
+phylolib filter isolates --threshold=0.9 --dataset=ml:dataset.txt : filter loci --threshold=0.95 : distance hamming : algorithm goeburst --out=newick:tree.txt
 ```
 
-The order in which the commands are executed is dictated by the phylogenetic analysis workflow, making the order in
-which the commands are provided indifferent. Except for commands of the same type, that is, that can be executed
-multiple times, as is the case of the optimization command, in which case the order of execution between them will be
-dictated by the order in which they are provided.
-For example, in the execution above, the order in which the commands would be executed would be distance and then
-algorithm and not algorithm and then distance.
+`filter loci` followed by `distance hamming` is the usual cgMLST rule: a locus threshold, then pairwise deletion of the
+missing calls that remain. With `--threshold=1` only loci called in every profile are kept (complete deletion).
+`filter loci` keeps the same loci as chewBBACA's `ExtractCgMLST` at the same threshold. The order of the filters
+matters: isolates first judges the loci on the better isolates only, while loci first, as ReporTree does, judges the
+isolates on the core loci only; both orders are shown in the examples above.
+
+### Branch lengths
+
+`lengths <distance>` keeps the edges of a tree and replaces each branch length by the distance between the two
+profiles the branch joins, computed with any of the distances above. It runs after `algorithm` and `optimization`,
+and needs the profiles, either from earlier in the run or from `--dataset`. It is useful when the distance that
+chooses the edges is not the one that should be read on the branches: GrapeTree's MSTree V2 chooses the edges with
+the asymmetric distance and then writes each branch as a `hamming` count. Every node of the tree must be a profile, as
+in a minimum spanning tree; a tree with unnamed internal nodes, such as a neighbour-joining tree, stops with an error.
+With an asymmetric distance each branch gets the distance from its parent to its child, and a warning is logged. To
+relabel a tree read from a file:
+
+```
+phylolib lengths hamming --tree=newick:mst.nwk --dataset=ml:profiles.tsv --out=newick:mst_hamming.nwk
+```
+
+### GrapeTree's MSTree V2
+
+MSTree V2 (Zhou et al., 2018) is built in PhyloLib from four steps, each usable on its own:
+
+1. `distance asymmetric` (or `wgmlst`): the distance that chooses the edges;
+2. `algorithm edmonds --tiebreak=harmonic --shortcut=auto`: identical profiles are handled as one, very close profiles
+   are attached to a more central one, and the Edmonds tree is built on distances rounded to whole numbers of loci,
+   preferring edges from more central profiles. With these options the branches carry the lengths with which MSTree
+   V2 builds the tree (rounded, and taken after the shortcuts); GrapeTree keeps them internal, and they decide the
+   order in which the next step treats the branches;
+3. `optimization lbr`: local branch recrafting, which may move a branch to a profile that is more likely the ancestor
+   or a contemporary of the other end;
+4. `lengths hamming`: each branch is labelled with the number of loci, called in both profiles, at which they differ,
+   the lengths GrapeTree writes.
+
+Each step follows the corresponding function of GrapeTree's `grapetree/module/MSTrees.py`, including the rounding of
+its internal lengths and its single-precision arithmetic, and the whole pipeline gives the same tree as GrapeTree with
+its Edmonds program on simulated datasets with missing calls and repeated profiles. Without that program GrapeTree
+falls back to another implementation, which can give a different tree.
+
+### Distance bounds and certain clusters
+
+With missing calls, the true number of differing loci between two profiles is unknown but bounded: at least the
+differences at loci called in both (`hamming`), at most that plus every locus missing in either (`missingasdifference`).
+`cluster bounds --cutoff=t` uses both bounds at once. Two profiles are certainly linked if even the upper bound is at
+most t, and possibly linked if the lower bound is. Grouping linked profiles gives the certain clusters, which hold
+whatever the missing calls are, and the possible clusters, which no value of the missing calls can join; the true
+clusters lie between them. The `tsv` output has one line per profile:
+
+```
+id      certain  possible  undetermined
+ST1     1        1         2
+ST3     2        1         3
+```
+
+`certain` and `possible` number the clusters; `undetermined` counts the pairs of that profile that are within t or
+not depending on the missing calls. When `certain` and `possible` agree for a profile, its cluster does not depend on
+missing data. With t equal to a goeBURST level, the clusters are the clonal complexes at that level. Filtering loci
+first narrows the bounds.
+
+### Warnings about combinations
+
+Each distance records the scale of its values (whole-number counts, proportions, rescaled rates or substitutions per
+site) and whether they come from allelic or sequence data. Before running, corrections and algorithms check what they
+assume and log a warning when the input does not meet it; the run continues. For example, `goeburst` warns on an
+asymmetric matrix or on distances that are not whole numbers, `jukescantor` warns on counts (it needs proportions) and
+on allelic data, and the UPGMA and neighbour-joining families warn on allelic data, whose distances meet neither a
+molecular clock nor additivity. A matrix read with `--matrix` has no recorded scale or origin, so only its symmetry is
+checked.
 
 ## Installation
 

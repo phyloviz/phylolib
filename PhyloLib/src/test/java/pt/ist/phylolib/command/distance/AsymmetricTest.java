@@ -6,7 +6,7 @@ import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
 
-public class GrapeTreeTest {
+public class AsymmetricTest {
 
 	@DataProvider
 	public Object[][] data() {
@@ -18,13 +18,14 @@ public class GrapeTreeTest {
 				{ " 00000", "0 0000", 1.0 / 5.0 },
 				{ "0010", "0100", 2.0 / 4.0 },
 				{ "010 1", "011 1", 1.0 / 4.0 },
-				{ "10010", "01101", 1 }
+				{ "10010", "01101", 1 },
+				{ "000", "   ", 1 }
 		};
 	}
 
 	@Test(dataProvider = "data")
 	public void distance_Valid_Success(String i, String j, double result) {
-		assertEquals(new GrapeTree().distance(new Profile(null, i), new Profile(null, j)), result);
+		assertEquals(new Asymmetric().distance(new Profile(null, i), new Profile(null, j)), result);
 	}
 
 }

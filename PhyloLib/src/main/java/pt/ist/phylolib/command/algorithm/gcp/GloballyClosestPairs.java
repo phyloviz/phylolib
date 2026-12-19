@@ -1,12 +1,15 @@
 package pt.ist.phylolib.command.algorithm.gcp;
 
+import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.command.algorithm.Algorithm;
+import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 
@@ -19,6 +22,24 @@ public abstract class GloballyClosestPairs extends Algorithm {
   private int cluster;
   private Map<Integer, Cluster> clusters;
   private PriorityQueue<Edge> edges;
+
+  @Override
+  public List<String> warnings(Matrix matrix) {
+    String name = Expectations.name(this);
+    String assumption = assumption();
+    return Expectations.all(
+        Expectations.symmetric(name, matrix),
+        assumption == null ? List.of() : Expectations.notFrom(name, matrix, Origin.ALLELIC, assumption));
+  }
+
+  /**
+   * Gets what this algorithm assumes about the distances, warned about when they come from allelic data.
+   *
+   * @return the assumption, or {@code null} if this algorithm makes none
+   */
+  protected String assumption() {
+    return null;
+  }
 
   @Override
   protected Tree processImpl(Matrix matrix) {

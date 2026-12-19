@@ -1,12 +1,15 @@
 package pt.ist.phylolib.command.algorithm.nj;
 
+import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.command.algorithm.Algorithm;
+import pt.ist.phylolib.data.Origin;
 import pt.ist.phylolib.data.matrix.Matrix;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -17,6 +20,14 @@ public abstract class NeighbourJoining extends Algorithm {
 
 	private int cluster;
 	private Map<Integer, Cluster> clusters;
+
+	@Override
+	public List<String> warnings(Matrix matrix) {
+		String name = Expectations.name(this);
+		return Expectations.all(
+				Expectations.symmetric(name, matrix),
+				Expectations.notFrom(name, matrix, Origin.ALLELIC, "assumes additive distances"));
+	}
 
 	@Override
 	protected Tree processImpl(Matrix matrix) {

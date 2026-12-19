@@ -6,6 +6,7 @@ public class Matrix {
     private final String[] ids;
     private final double[][] distances;
     private final IDistance distance;
+    private MatrixKind kind = MatrixKind.UNKNOWN;
     private final DistanceScope distanceScope;
 
     public Matrix(boolean symmetric, String[] ids, IDistance distance) {
@@ -52,6 +53,26 @@ public class Matrix {
      */
     public DistanceScope distanceScope() {
         return distanceScope;
+    }
+
+    /**
+     * Describes what the values of this matrix are: their scale and the kind of data they were computed from.
+     *
+     * @return the kind of this matrix, {@link MatrixKind#UNKNOWN} unless the producer of the matrix set it
+     */
+    public MatrixKind kind() {
+        return kind;
+    }
+
+    /**
+     * Records what the values of this matrix are, as set by the command that produced it.
+     *
+     * @param kind the kind of this matrix
+     * @return this matrix
+     */
+    public Matrix describedAs(MatrixKind kind) {
+        this.kind = java.util.Objects.requireNonNull(kind);
+        return this;
     }
 
     public double distance(int i, int j) {

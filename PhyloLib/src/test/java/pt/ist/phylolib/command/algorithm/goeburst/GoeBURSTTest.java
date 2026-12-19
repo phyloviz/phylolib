@@ -92,10 +92,11 @@ public class GoeBURSTTest {
 
 	@Test
 	public void process_AcceptsSufficientBoundedCoverage() {
+		// the variants are counted up to triple-locus ones, so even at level 1 the matrix must keep distances up to 3
 		Matrix matrix = new ThresholdSparseMatrix(true, new String[] { "0", "1", "2" },
-				new int[][] { {}, { 0 }, {} }, new double[][] { {}, { 1.0 }, {} }, 1);
+				new int[][] { {}, { 0 }, {} }, new double[][] { {}, { 1.0 }, {} }, 3);
 
-		assertEquals(matrix.distanceScope(), new DistanceScope.Bounded(1));
+		assertEquals(matrix.distanceScope(), new DistanceScope.Bounded(3));
 		assertEquals(process(1, matrix).edges().count(), 1);
 	}
 
@@ -106,4 +107,22 @@ public class GoeBURSTTest {
 		goeburst.init(new Context(), options);
 		return goeburst.process(matrix);
 	}
+
+	@DataProvider
+	public Object[][] notWhole() {
+		return new Object[][] { { 0.5 }, { 1.5 }, { -1.0 }, { Double.NaN } };
+	}
+
+	@Test(dataProvider = "notWhole", expectedExceptions = IllegalArgumentException.class)
+	public void process_NotWholeDistance_Fails(double distance) {
+		Matrix matrix = new Matrix(true, new String[] { "0", "1", "2" }, new double[][] {
+				{},
+				{ 1.0 },
+				{ 2.0, distance } });
+		GoeBURST algorithm = new GoeBURST();
+		algorithm.init(null, new Options());
+
+		algorithm.process(matrix);
+	}
+
 }

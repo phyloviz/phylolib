@@ -1,5 +1,7 @@
 package pt.ist.phylolib.data.dataset;
 
+import pt.ist.phylolib.data.Origin;
+
 import java.util.Iterator;
 
 /**
@@ -25,6 +27,11 @@ public final class FASTA extends DatasetParser {
 		return id.startsWith(">")
 		       ? new Profile(id.substring(1), sequence.toString().matches("^[ACTG -]+$") ? sequence.toString() : "")
 		       : new Profile(id, "");
+	}
+
+	@Override
+	protected Origin origin() {
+		return Origin.SEQUENCE;
 	}
 
 }
