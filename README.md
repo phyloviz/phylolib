@@ -388,11 +388,12 @@ docker run hello-world
 4. Confirm that the PhyloLib Docker image is available.
 
 ```
-docker pull phyloviz/phylolib:1.0.0
-docker run --rm phyloviz/phylolib:1.0.0 phylolib help
+docker pull phyloviz/phylolib:1.0.1
+docker run --rm phyloviz/phylolib:1.0.1 phylolib help
 ```
 
-The Docker profile uses `phyloviz/phylolib:1.0.0` by default. If you are testing local changes before a release, build
+The Docker profile uses `phyloviz/phylolib:1.0.1` by default. That release has the distances `hamming`, `grapetree` and
+`kimura` only; the others need an image built from this version of the code. If you are testing local changes before a release, build
 the image as described in the Docker section and pass it with `--container`.
 
 ### Run the pipeline
@@ -429,7 +430,7 @@ results/
     saitounei.newick
 ```
 
-The Docker profile uses `phyloviz/phylolib:1.0.0` by default. When testing a locally built image, override it with:
+The Docker profile uses `phyloviz/phylolib:1.0.1` by default. When testing a locally built image, override it with:
 
 ```
 nextflow run main.nf -profile docker \
@@ -445,9 +446,11 @@ The most relevant parameters are:
 ```
 --dataset          Input dataset path.
 --dataset_format   Input dataset format: fasta, ml, or snp.
---distance         Distance model: hamming, grapetree, or kimura.
+--distance         Distance model: hamming, asymmetric, wgmlst, missingasdifference, asallele, pairdelete, or kimura
+                   (grapetree is the former name of asymmetric).
 --algorithm        Comma-separated inference algorithms.
---matrix_format    Distance matrix format: symmetric or asymmetric.
+--matrix_format    Distance matrix format: symmetric or asymmetric. Default: asymmetric for the distances asymmetric,
+                   grapetree and wgmlst, which the symmetric format cannot hold; symmetric for the others.
 --tree_format      Tree output format: newick or nexus.
 --lvs              goeBURST locus variant limit. Default: 3.
 --force_dense      Force dense matrix mode. Default: false.
