@@ -1,13 +1,16 @@
 package pt.ist.phylolib.command.algorithm.goeburst;
 
+import pt.ist.phylolib.command.Expectations;
 import pt.ist.phylolib.command.algorithm.Algorithm;
 import pt.ist.phylolib.data.matrix.DistanceScope;
 import pt.ist.phylolib.data.matrix.Matrix;
+import pt.ist.phylolib.data.matrix.Scale;
 import pt.ist.phylolib.data.tree.Edge;
 import pt.ist.phylolib.data.tree.Tree;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -25,6 +28,12 @@ public final class GoeBURSTFullMST extends Algorithm {
     @Override
     public DistanceScope requiredDistanceScope() {
         return DistanceScope.Complete.INSTANCE;
+    }
+
+    @Override
+    public List<String> warnings(Matrix matrix) {
+        String name = Expectations.name(this);
+        return Expectations.all(Expectations.symmetric(name, matrix), Expectations.scale(name, matrix, Scale.COUNT));
     }
 
     @Override

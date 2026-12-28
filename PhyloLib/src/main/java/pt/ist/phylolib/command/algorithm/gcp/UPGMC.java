@@ -14,4 +14,9 @@ public final class UPGMC extends GloballyClosestPairs {
 		return (ik * ci + jk * cj) / (cij) - ij * ci * cj / (cij * cij);
 	}
 
+	@Override
+	protected String assumption() {
+		return "assumes a strict molecular clock (ultrametric distances)";
+	}
+
 }

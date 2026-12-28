@@ -1,5 +1,7 @@
 package pt.ist.phylolib.data.dataset;
 
+import pt.ist.phylolib.data.Origin;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -9,6 +11,7 @@ import java.util.List;
 public final class Dataset {
 
 	private final Profile[] profiles;
+	private final Origin origin;
 
 	/**
 	 * Creates a phylogenetic dataset corresponding to the given profiles.
@@ -16,7 +19,27 @@ public final class Dataset {
 	 * @param profiles the profiles to composing this dataset
 	 */
 	public Dataset(List<Profile> profiles) {
+		this(profiles, Origin.UNKNOWN);
+	}
+
+	/**
+	 * Creates a phylogenetic dataset corresponding to the given profiles, which come from the given kind of data.
+	 *
+	 * @param profiles the profiles composing this dataset
+	 * @param origin   the kind of data the profiles come from
+	 */
+	public Dataset(List<Profile> profiles, Origin origin) {
 		this.profiles = profiles.toArray(Profile[]::new);
+		this.origin = origin;
+	}
+
+	/**
+	 * Gets the kind of data the profiles of this dataset come from.
+	 *
+	 * @return the origin of this dataset
+	 */
+	public Origin origin() {
+		return origin;
 	}
 
 	public String[] ids() {

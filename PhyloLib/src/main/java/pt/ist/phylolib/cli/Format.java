@@ -8,7 +8,10 @@ public enum Format {
     FILE("^\\w+:.+$"),
     NATURAL("^\\d+$"),
     DISTANCE("^(\\d*(\\.\\d+(E-\\d+)?)?)$"),
-    FLAG("^(?:true|false)?$");
+    PROPORTION("^(0?\\.\\d+|0|1|1\\.0+|0\\.0+)$"),
+    FLAG("^(?:true|false)?$"),
+    NAME("^[A-Za-z]+$"),
+    NATURAL_OR_AUTO("^(?:\\d+|auto)$");
 
     private final String regex;
 
