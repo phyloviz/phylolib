@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
  * <p>
  * Each call is either a {@link Kind#MISSING missing call} or an {@link Kind#ALLELE allele}:
  * <ul>
- *     <li>a missing call: the allele {@code 0} or any of the {@link #MISSING_CODES missing codes}, compared without
- *     regard to case;</li>
+ *     <li>a missing call: the allele {@code 0}, a negative number such as {@code -1}, or any of the
+ *     {@link #MISSING_CODES missing codes}, compared without regard to case;</li>
  *     <li>a numbered allele: a non-negative integer, optionally written as an inferred allele ({@code INF-12}) or
  *     with a leading {@code *}; leading zeros are ignored, so {@code 007}, {@code INF-7} and {@code *7} are the same
  *     allele;</li>
@@ -27,14 +27,19 @@ import java.util.regex.Pattern;
 public final class AlleleCalls {
 
 	/**
-	 * Values that denote a missing call, in upper case. Besides the generic codes, it includes the classification
-	 * codes that chewBBACA writes in place of an allele.
+	 * Values that denote a missing call, in upper case. Besides the generic codes, it includes the ones that tables
+	 * written by other programs hold in place of a value, such as {@code NaN} from pandas, {@code NULL} from a
+	 * database and {@code .} from the variant-call formats, and the classification codes that chewBBACA writes in
+	 * place of an allele. A negative number is a missing call as well; it is not in this set, which holds only whole
+	 * values.
 	 */
 	public static final Set<String> MISSING_CODES = Set.of(
-			"", "-", "?", "N", "NA", "0",
+			"", "-", "?", ".", "N", "NA", "NAN", "NULL", "NONE", "#N/A", "0",
 			"LNF", "PLNF", "ASM", "ALM", "NIPH", "NIPHEM", "PLOT3", "PLOT5", "LOTSC", "PAMA");
 
 	private static final Pattern NUMBER = Pattern.compile("(?:INF-)?\\*?0*(\\d+)");
+	/** A number below zero, which some programs write for a call they could not make, such as {@code -1}. */
+	private static final Pattern NEGATIVE = Pattern.compile("-0*\\d+");
 
 	private static final Call MISSING = new Call(Kind.MISSING, null, false);
 
@@ -50,7 +55,7 @@ public final class AlleleCalls {
 	public static Call parse(String value) {
 		String stripped = value.strip();
 		String normalized = stripped.toUpperCase(Locale.ROOT);
-		if (MISSING_CODES.contains(normalized))
+		if (MISSING_CODES.contains(normalized) || NEGATIVE.matcher(normalized).matches())
 			return MISSING;
 		Matcher matcher = NUMBER.matcher(normalized);
 		if (!matcher.matches())

@@ -39,7 +39,10 @@ public class AlleleCallsTest {
 		return new Object[][] {
 				{ "" }, { " " }, { "-" }, { "?" }, { "N" }, { "n" }, { "NA" }, { "0" }, { "000" }, { "INF-0" },
 				{ "LNF" }, { "PLNF" }, { "ASM" }, { "ALM" }, { "NIPH" }, { "NIPHEM" }, { "PLOT3" }, { "PLOT5" },
-				{ "LOTSC" }, { "PAMA" }, { "lnf" }
+				{ "LOTSC" }, { "PAMA" }, { "lnf" },
+				// what other programs write in place of a value
+				{ "." }, { "NaN" }, { "nan" }, { "NULL" }, { "null" }, { "None" }, { "#N/A" }, { "#n/a" },
+				{ "-1" }, { "-5" }, { " -12 " }, { "-007" }, { "-0" }
 		};
 	}
 
@@ -54,7 +57,9 @@ public class AlleleCallsTest {
 	@DataProvider
 	public Object[][] labels() {
 		return new Object[][] {
-				{ "x", "x" }, { "-5", "-5" }, { "1.5", "1.5" }, { "1_2", "1_2" }, { "INF-", "INF-" }, { "a1", "a1" },
+				{ "x", "x" }, { "1.5", "1.5" }, { "1_2", "1_2" }, { "INF-", "INF-" }, { "a1", "a1" },
+				// a label that only begins like a missing code, or holds one, is an allele
+				{ "NA12", "NA12" }, { "-1a", "-1a" }, { "nulla", "nulla" }, { "1-2", "1-2" },
 				{ "c4ca4238a0b923820dcc509a6f75849b", "c4ca4238a0b923820dcc509a6f75849b" },
 				{ " xMpCOKC5I4INzFCab3WEmw== ", "xMpCOKC5I4INzFCab3WEmw==" }
 		};

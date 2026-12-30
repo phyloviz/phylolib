@@ -303,8 +303,9 @@ its shortcuts. For example, MSTree V2 of 5000 simulated cgMLST profiles ran with
 In `ml` datasets each line is a profile id followed by one allele call per locus, separated by tabs; a first line
 without any numbered allele is a header and is skipped. The allele `0` and the codes `-`, `?`, `N`, `NA`, `LNF`,
 `PLNF`, `ASM`, `ALM`, `NIPH`, `NIPHEM`, `PLOT3`, `PLOT5`, `LOTSC` and `PAMA` (in any case), as well as an empty field,
-are missing calls. Numbered alleles are non-negative integers, also written as `INF-12` or `*12` (leading zeros are
-ignored). Any other value is an allele label, such as a hashed allele (for example from chewBBACA's
+are missing calls, as are the values other programs write in place of one: `NaN`, `NULL`, `None`, `#N/A`, `.` and any
+negative number, such as `-1`. Numbered alleles are non-negative integers, also written as `INF-12` or `*12` (leading
+zeros are ignored). Any other value is an allele label, such as a hashed allele (for example from chewBBACA's
 `--hash-profiles`), compared exactly as written: `aB` and `Ab` are different alleles, as hashes in Base64 can be.
 PhyloLib reports how many calls are labels rather than numbers, with examples, so that a typing mistake in numbered
 data can be seen. A file of hashed profiles needs a header line, or its first profile is read as one. A profile

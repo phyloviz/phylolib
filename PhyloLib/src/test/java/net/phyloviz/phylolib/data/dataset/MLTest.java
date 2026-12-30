@@ -69,6 +69,20 @@ public class MLTest {
 	}
 
 	@Test
+	public void parse_CodesOfOtherPrograms_Missing() {
+		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb\tc\td\te\tf",
+				"1\t1\tNaN\tNULL\t.\t-1\tNone",
+				"2\t1\tnan\tnull\t.\t-12\t#N/A"), new Options());
+
+		assertEquals(dataset.size(), 2);
+		assertEquals(dataset.profile(0).missing(), 5);
+		assertEquals(dataset.profile(1).missing(), 5);
+		// the codes are not alleles the two profiles share, so the loci holding them are compared in neither
+		assertNull(dataset.profile(0).locus(1));
+		assertNull(dataset.profile(1).locus(1));
+	}
+
+	@Test
 	public void parse_AlleleNotations_SameAllele() {
 		Dataset dataset = new ML().parse(Stream.of("ST\ta\tb", "1\t7\t12", "2\tINF-7\t*12", "3\t007\t13"),
 				new Options());
