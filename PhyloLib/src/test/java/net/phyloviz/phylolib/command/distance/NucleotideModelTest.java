@@ -62,6 +62,14 @@ public class NucleotideModelTest {
 	}
 
 	@Test
+	public void logDet_IdenticalWithoutEveryBase_Zero() {
+		// sites holding only A and G: equal sequences are 0 apart, not an undefined distance
+		Dataset same = new Dataset(List.of(new Profile("a", "AGAGAG"), new Profile("b", "AGAGAG")), Origin.SEQUENCE);
+
+		assertEquals(new LogDet().process(same).distance(0, 1), 0.0);
+	}
+
+	@Test
 	public void gamma_AsScikitBio() {
 		F81 f81 = new F81();
 		f81.gamma(Gamma.of(0.5));
