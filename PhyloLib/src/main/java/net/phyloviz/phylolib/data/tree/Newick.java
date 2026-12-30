@@ -26,7 +26,8 @@ public class Newick extends TreeParser {
      * quoted ({@code 'a label'}, with {@code ''} for a quote inside), comments in square brackets are left out
      * anywhere, blanks may appear anywhere outside labels and branch lengths, and a branch length is any number, with
      * or without a sign, decimal point or exponent. A branch length given to the root is left out. Several trees are
-     * read as one forest.
+     * read as one forest, and a tree of a single node is an isolated node of that forest, as written for a profile that
+     * no edge links; a file whose trees have no edge at all is not read.
      * <p>
      * Nodes are numbered in the order in which they end: a leaf at its label, an internal node after its subtrees.
      *
@@ -93,8 +94,8 @@ public class Newick extends TreeParser {
                     // the root: a length given to it has no branch and is left out
                     if (next != ';')
                         throw new IllegalArgumentException("expected ';' at " + where(text, position[0]));
-                    if (children == null)
-                        throw new IllegalArgumentException("a tree with a single node, '" + label + "'");
+                    // a root without subtrees is a profile that no edge links, as goeBURST writes for a profile
+                    // of its own; it is kept as an isolated node, provided the file holds a tree with edges
                     position[0]++;
                     expectsNode = true;
                     continue;

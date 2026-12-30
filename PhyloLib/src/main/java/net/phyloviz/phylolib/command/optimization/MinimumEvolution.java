@@ -19,6 +19,8 @@ abstract class MinimumEvolution extends Optimization {
 	/** The stack for the recursions of FastME's algorithms, which go as deep as the tree. */
 	private static final long STACK = 1L << 30;
 
+	private static final String DEEP = "%s: the tree is too deep to improve within the %d MiB of stack reserved for it";
+
 	/**
 	 * Estimates its own copy of the distances, n by n, and the tables of balanced minimum evolution over the 2n - 2
 	 * nodes of the tree, as FastME's: one of averages for NNI, and three for SPR, which also keeps two of swap values.
@@ -40,14 +42,17 @@ abstract class MinimumEvolution extends Optimization {
 		if (matrix.size() < 3)
 			return tree;
 		String name = Expectations.name(this);
-		BalancedMinimumEvolution start = BalancedMinimumEvolution.of(matrix, tree, name);
-		BalancedMinimumEvolution[] result = new BalancedMinimumEvolution[1];
-		RuntimeException[] failure = new RuntimeException[1];
+		Tree[] result = new Tree[1];
+		Throwable[] failure = new Throwable[1];
+		// reading the tree recurses as deep as the tree, as improving it does, so it also runs in this thread
 		Thread thread = new Thread(null, () -> {
 			try {
-				result[0] = start.improve(nni(), spr());
-			} catch (RuntimeException exception) {
-				failure[0] = exception;
+				Tree improved = BalancedMinimumEvolution.of(matrix, tree, name).improve(nni(), spr())
+						.toTree(matrix.ids());
+				improved.rootAtMidpoint();
+				result[0] = improved;
+			} catch (Throwable throwable) {
+				failure[0] = throwable;
 			}
 		}, name, STACK);
 		thread.start();
@@ -57,11 +62,13 @@ abstract class MinimumEvolution extends Optimization {
 			Thread.currentThread().interrupt();
 			throw new IllegalStateException(exception);
 		}
+		if (failure[0] instanceof StackOverflowError)
+			throw new IllegalStateException(String.format(DEEP, name, STACK >> 20), failure[0]);
+		if (failure[0] instanceof RuntimeException exception)
+			throw exception;
 		if (failure[0] != null)
-			throw failure[0];
-		Tree improved = result[0].toTree(matrix.ids());
-		improved.rootAtMidpoint();
-		return improved;
+			throw new IllegalStateException(failure[0]);
+		return result[0];
 	}
 
 	/**

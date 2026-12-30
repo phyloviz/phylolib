@@ -75,6 +75,10 @@ public final class LogDet extends Distance {
 		}
 		if (comparable == 0)
 			throw new UndefinedDistanceException(String.format(NO_SITES, i.id(), j.id()));
+		// sequences equal over the sites called in both are 0 apart, whichever bases those sites hold, so this is
+		// decided before the checks below, which a pair holding only two or three of the four bases would not pass
+		if (!different)
+			return 0;
 		double[][] f = new double[4][4];
 		double[] rows = new double[4];
 		double[] columns = new double[4];
@@ -95,8 +99,7 @@ public final class LogDet extends Distance {
 		if (!(determinant > 0))
 			throw new UndefinedDistanceException(String.format(UNDEFINED, i.id(), j.id(),
 					"they are too divergent (det F ≤ 0)"));
-		double distance = -0.25 * (Math.log(determinant) - 0.5 * frequencies);
-		return different ? distance : 0; // 0 for identical sequences, without rounding errors
+		return -0.25 * (Math.log(determinant) - 0.5 * frequencies);
 	}
 
 	/** The determinant of a square matrix, by Gaussian elimination with partial pivoting. */
