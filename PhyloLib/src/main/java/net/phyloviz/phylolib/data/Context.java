@@ -29,8 +29,9 @@ public final class Context {
 	private int threads = 1;
 
 	/**
-	 * Sets the number of threads that compute the distances, if the options give one, for this command and the ones
-	 * that follow. The distances, and so the results, are the same whatever the number; only the time changes.
+	 * Sets the number of threads that compute the distances and compare the pairs of profiles, if the options give
+	 * one, for this command and the ones that follow. The results are the same whatever the number; only the time
+	 * changes.
 	 *
 	 * @param options the options of a command
 	 * @throws IllegalArgumentException if the number is not positive
@@ -43,6 +44,16 @@ public final class Context {
 		if (number < 1)
 			throw new IllegalArgumentException("--threads must be at least 1");
 		threads = number;
+	}
+
+	/**
+	 * Gets the number of threads the commands are to use, for a command that does its own work in them rather than
+	 * through a {@link Matrix}.
+	 *
+	 * @return the number of threads, 1 unless {@code --threads} gave another number
+	 */
+	public int threads() {
+		return threads;
 	}
 
 	private Dataset dataset;
