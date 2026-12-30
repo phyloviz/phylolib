@@ -307,7 +307,9 @@ are missing calls. Numbered alleles are non-negative integers, also written as `
 ignored). Any other value is an allele label, such as a hashed allele (for example from chewBBACA's
 `--hash-profiles`), compared exactly as written: `aB` and `Ab` are different alleles, as hashes in Base64 can be.
 PhyloLib reports how many calls are labels rather than numbers, with examples, so that a typing mistake in numbered
-data can be seen. A file of hashed profiles needs a header line, or its first profile is read as one. A profile
+data can be seen. A file of hashed profiles needs a header line, or its first profile is read as one; the line skipped
+as a header is reported, and a file in which no call at all is a number is warned about, since a profile of hashed
+alleles cannot be told from a header. A profile
 without any called locus is ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
 
 `distance hamming` compares only the loci called in both profiles and counts those that differ (pairwise deletion),
