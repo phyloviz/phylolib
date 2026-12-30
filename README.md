@@ -45,7 +45,7 @@ The Javadoc documentation of the library can be found [here](https://phyloviz.gi
 - [Installation](#installation)
 - [Testing](#testing)
 - [Docker](#docker)
-- [Nextflow pipeline](#nextflow-pipeline)
+- [Reproducible Nextflow Pipeline](#reproducible-nextflow-pipeline)
 - [License](#license)
 
 ## Choosing a consistent path
@@ -537,8 +537,8 @@ To build a local command-line distribution with the `phylolib` executable, you s
 
 1. Install Java JDK21 or higher.
 2. Open the terminal in the `PhyloLib` folder.
-3. Run the command ```./gradlew installDist``` to build the distribution.
-4. Run the command ```build/install/phylolib/bin/phylolib help``` to execute PhyloLib.
+3. Run the command `./gradlew installDist` to build the distribution.
+4. Run the command `build/install/phylolib/bin/phylolib help` to execute PhyloLib.
 
 You can also run the JAR directly:
 
@@ -590,16 +590,114 @@ manually, use Docker Buildx from the `PhyloLib` folder:
 docker buildx build --platform linux/amd64,linux/arm64 -t phyloviz/phylolib:1.0.0 --push .
 ```
 
-## Nextflow pipeline
+## Reproducible Nextflow Pipeline
 
-The [`nextflow`](nextflow) folder holds a [Nextflow](https://www.nextflow.io) pipeline that runs PhyloLib on a
-dataset: one tree for each requested algorithm, in parallel, the certain and possible clusters at a cutoff, and the
-distance matrix, in the Docker image or with PhyloLib installed locally. Its [README](nextflow/README.md) explains how
-to install Nextflow, test the pipeline on the small dataset it includes, and use each option. For example, from the
-`nextflow` folder:
+The repository includes a Nextflow pipeline for reproducible, containerized execution of the distance-based workflow.
+The distance matrix is computed once and reused by every requested inference algorithm.
+
+### Install requirements
+
+Before running the pipeline, install the following tools.
+
+1. Install Java 17 or higher. Nextflow requires Java 17 or higher.
 
 ```
-nextflow run main.nf -profile docker --dataset profiles.tsv --algorithm goeburst,mstreev2 --cluster_cutoff 10
+java -version
+```
+
+2. Install Nextflow.
+
+```
+curl -s https://get.nextflow.io | bash
+chmod +x nextflow
+mkdir -p $HOME/.local/bin
+mv nextflow $HOME/.local/bin/
+```
+
+Make sure `$HOME/.local/bin` is available in your `PATH`. Then confirm that Nextflow works:
+
+```
+nextflow info
+```
+
+3. Install Docker and confirm that it works.
+
+```
+docker --version
+docker run hello-world
+```
+
+4. Confirm that the PhyloLib Docker image is available.
+
+```
+docker pull phyloviz/phylolib:1.0.1
+docker run --rm phyloviz/phylolib:1.0.1 phylolib help
+```
+
+The Docker profile uses `phyloviz/phylolib:1.0.1` by default. That release has the distances `hamming`, `grapetree` and
+`kimura` only; the others need an image built from this version of the code. If you are testing local changes before a release, build
+the image as described in the Docker section and pass it with `--container`.
+
+### Run the pipeline
+
+The pipeline is defined in the repository root:
+
+```
+main.nf
+nextflow.config
+```
+
+Run the pipeline from the repository root:
+
+```
+nextflow run main.nf -profile docker \
+  --dataset profiles.tsv --dataset_format ml \
+  --distance hamming \
+  --algorithm goeburst,upgma,saitounei \
+  --outdir results
+```
+
+### Outputs
+
+The command creates:
+
+```
+results/
+  execution_report.html
+  matrix/
+    matrix.txt
+  trees/
+    goeburst.newick
+    upgma.newick
+    saitounei.newick
+```
+
+The Docker profile uses `phyloviz/phylolib:1.0.1` by default. When testing a locally built image, override it with:
+
+```
+nextflow run main.nf -profile docker \
+  --container <YOUR_LOCAL_IMAGE> \
+  --dataset profiles.tsv --dataset_format ml \
+  --distance hamming \
+  --algorithm goeburst,upgma,saitounei \
+  --outdir results
+```
+
+The most relevant parameters are:
+
+```
+--dataset          Input dataset path.
+--dataset_format   Input dataset format: fasta, ml, or snp.
+--distance         Distance model: hamming, asymmetric, wgmlst, missingasdifference, asallele, pairdelete, or kimura
+                   (grapetree is the former name of asymmetric).
+--algorithm        Comma-separated inference algorithms.
+--matrix_format    Distance matrix format: symmetric or asymmetric. Default: asymmetric for the distances asymmetric,
+                   grapetree and wgmlst, which the symmetric format cannot hold; symmetric for the others.
+--tree_format      Tree output format: newick or nexus.
+--lvs              goeBURST locus variant limit. Default: 3.
+--force_dense      Force dense matrix mode. Default: false.
+--outdir           Output directory. Default: results.
+--container        Docker image used by the docker profile.
 ```
 
 ## License
