@@ -38,6 +38,11 @@ public abstract class GloballyClosestPairs extends Algorithm {
     GENERIC
   }
 
+  // 65 536 is the largest n whose pairs, n (n - 1) / 2, are at most VALUES
+  private static final String TOO_MANY = "The hierarchical clusterings handle at most 65 536 profiles, but got %d";
+  /** The most values one array holds, so the most distances the table of the lower triangle can keep. */
+  private static final int VALUES = Integer.MAX_VALUE - 8;
+
   private int n;
   private double[] distances; // condensed: the distance between i < j at index(i, j)
 
@@ -88,10 +93,12 @@ public abstract class GloballyClosestPairs extends Algorithm {
   @Override
   protected Tree processImpl(Matrix matrix) {
     n = matrix.size();
-    if ((long) n * (n - 1) / 2 > Integer.MAX_VALUE - 8)
-      throw new IllegalArgumentException(String.format(
-          "The hierarchical clusterings handle at most 65 535 profiles, but got %d", n));
-    distances = new double[Math.max(0, n * (n - 1) / 2)];
+    // the pairs are counted in long and the table is given their number: counted in int they overflow above 46 341
+    // profiles, which left the table empty and the first distance written past its end
+    long pairs = (long) n * (n - 1) / 2;
+    if (pairs > VALUES)
+      throw new IllegalArgumentException(String.format(TOO_MANY, n));
+    distances = new double[(int) pairs];
     for (int i = 0; i < n; i++)
       for (int j = i + 1; j < n; j++) {
         // a symmetric matrix has one distance per pair, read once; an asymmetric one, the smaller of the two
