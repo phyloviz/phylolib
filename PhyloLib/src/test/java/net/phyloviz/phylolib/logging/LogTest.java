@@ -24,4 +24,13 @@ public class LogTest {
         assertNull(Log.shorten(null));
     }
 
+
+	@Test
+	public void error_MessageWithPerCentAndNoParts_LoggedAsItIs() {
+		// the message of an exception, such as a file name holding '%', is not a format
+		Log.error("Cannot read file '/data/100%_core.tsv'");
+		Log.warning("100% of the loci");
+		Log.info("100% of the loci");
+	}
+
 }

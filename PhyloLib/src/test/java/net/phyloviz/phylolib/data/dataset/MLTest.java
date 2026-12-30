@@ -3,13 +3,22 @@ package net.phyloviz.phylolib.data.dataset;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import net.phyloviz.phylolib.cli.Options;
+import net.phyloviz.phylolib.logging.Log;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNull;
+import static org.testng.Assert.assertTrue;
 
 public class MLTest {
 
@@ -129,6 +138,62 @@ public class MLTest {
 		assertEquals(dataset.profile(2).locus(0), dataset.profile(0).locus(0));
 		assertEquals(dataset.profile(1).locus(1), dataset.profile(0).locus(1));
 		assertNotEquals(dataset.profile(2).locus(1), dataset.profile(0).locus(1));
+	}
+
+	@Test
+	public void parse_HashedAllelesWithoutHeader_FirstLineReportedAndWarnedAbout() {
+		Dataset[] dataset = new Dataset[1];
+
+		List<String> messages = logged(() -> dataset[0] = new ML().parse(
+				Stream.of("g1\tc4ca4238a0b923820dcc509a6f75849b\txMpCOKC5I4INzFCab3WEmw==",
+						"g2\tc81e728d9d4c2f636f067f89cc14862c\txMpCOKC5I4INzFCab3WEmw==",
+						"g3\tc4ca4238a0b923820dcc509a6f75849b\tXmPcokc5i4inZfcAB3weMW=="), new Options()));
+
+		assertEquals(dataset[0].size(), 2);
+		assertEquals(dataset[0].profile(0).id(), "g2");
+		assertTrue(messages.stream().anyMatch(message -> message.contains("Skipped the first line 'g1\t")));
+		assertTrue(messages.stream().anyMatch(message -> message.contains("No allele call in this file is a number")));
+	}
+
+	@Test
+	public void parse_NumberedAlleles_HeaderReportedWithoutWarning() {
+		List<String> messages = logged(() -> new ML().parse(Stream.of("ST\ta\tb", "1\t1\t2", "2\t1\t3"), new Options()));
+
+		assertTrue(messages.stream().anyMatch(message -> message.contains("Skipped the first line 'ST\ta\tb'")));
+		assertFalse(messages.stream().anyMatch(message -> message.contains("No allele call in this file is a number")));
+	}
+
+	private static List<String> logged(Runnable action) {
+		// Log reads the logging configuration when it is first used, which resets every logger, so it is used here
+		// before its logger is given a handler
+		Log.shorten("");
+		List<String> messages = new ArrayList<>();
+		Handler handler = new Handler() {
+
+			@Override
+			public void publish(LogRecord record) {
+				messages.add(record.getMessage());
+			}
+
+			@Override
+			public void flush() { }
+
+			@Override
+			public void close() { }
+
+		};
+		Logger logger = Logger.getGlobal();
+		Level level = logger.getLevel();
+		// the tests log only severe messages, so the messages read here have to be let through
+		logger.setLevel(Level.ALL);
+		logger.addHandler(handler);
+		try {
+			action.run();
+		} finally {
+			logger.removeHandler(handler);
+			logger.setLevel(level);
+		}
+		return messages;
 	}
 
 	@Test

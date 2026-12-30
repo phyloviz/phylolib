@@ -34,6 +34,15 @@ public class NewickTest {
 	}
 
 	@Test
+	public void parse_IsolatedNode_ReadAsNodeWithoutEdges() {
+		// the forest that goeBURST writes when no edge links profile C
+		Tree tree = new Newick().parse(Stream.of("(B:1.0)A;C;"), new Options());
+
+		assertEquals(tree.ids(), new String[] { "B", "A", "C" });
+		assertEquals(tree.edges().count(), 1);
+	}
+
+	@Test
 	public void parse_Valid_Success() {
 		Stream<String> data = Stream.of("((A:2.3,B:1.0)_:3.1,C:0.2)_;(D:0.5)E;");
 

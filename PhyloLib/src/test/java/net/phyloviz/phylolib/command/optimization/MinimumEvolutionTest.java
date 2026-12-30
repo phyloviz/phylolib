@@ -3,9 +3,12 @@ package net.phyloviz.phylolib.command.optimization;
 import org.testng.annotations.Test;
 import net.phyloviz.phylolib.TreeSplits;
 import net.phyloviz.phylolib.command.algorithm.nj.StudierKepler;
+import net.phyloviz.phylolib.cli.Options;
+import net.phyloviz.phylolib.data.Context;
 import net.phyloviz.phylolib.data.matrix.Matrix;
 import net.phyloviz.phylolib.data.tree.Edge;
 import net.phyloviz.phylolib.data.tree.Tree;
+import net.phyloviz.phylolib.exception.MissingInputException;
 
 import java.util.List;
 import java.util.Map;
@@ -69,6 +72,22 @@ public class MinimumEvolutionTest {
 		Tree path = new Tree(matrix.ids(), List.of(new Edge(0, 1, 1), new Edge(1, 2, 1), new Edge(2, 3, 1)));
 
 		assertThrows(IllegalArgumentException.class, () -> new NNI().optimize(matrix, null, path));
+	}
+
+	@Test
+	public void nni_SupportValueThatIsAProfileId_Optimizes() throws MissingInputException {
+		// '((1:1,2:1)100:1,(3:1,4:1)99:1,100:1);': the support value 100 is also the id of a profile
+		Matrix matrix = new Matrix(true, new String[] { "1", "2", "3", "4", "100" },
+				new double[][] { { }, { 2 }, { 6, 6 }, { 6, 6, 2 }, { 8, 8, 8, 8 } });
+		Tree tree = new Tree(new String[] { "1", "2", "100", "3", "4", "99", "100", "_" },
+				List.of(new Edge(2, 0, 1), new Edge(2, 1, 1), new Edge(5, 3, 1), new Edge(5, 4, 1),
+						new Edge(7, 2, 1), new Edge(7, 5, 1), new Edge(7, 6, 1)));
+		Context context = new Context();
+		context.setMatrix(new Options(), matrix);
+		NNI nni = new NNI();
+		nni.init(context, new Options());
+
+		assertEquals(nni.process(tree).ids(), matrix.ids());
 	}
 
 	private static void assertSplits(MinimumEvolution optimization, Map<Set<Integer>, Double> expected) {

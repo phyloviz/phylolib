@@ -32,7 +32,7 @@ public final class Log {
 	 * @param parts   the parts that compose the message
 	 */
 	public static void info(String message, Object... parts) {
-		LOGGER.info(String.format(message, parts));
+		LOGGER.info(compose(message, parts));
 	}
 
 	/**
@@ -42,7 +42,7 @@ public final class Log {
 	 * @param parts   the parts that compose the message
 	 */
 	public static void warning(String message, Object... parts) {
-		LOGGER.warning(String.format(message, parts));
+		LOGGER.warning(compose(message, parts));
 	}
 
 	/**
@@ -52,7 +52,20 @@ public final class Log {
 	 * @param parts   the parts that compose the message
 	 */
 	public static void error(String message, Object... parts) {
-		LOGGER.severe(String.format(message, parts));
+		LOGGER.severe(compose(message, parts));
+	}
+
+	/**
+	 * Composes a message from its parts, and takes a message given without parts as it is, so that a message already
+	 * built, such as the message of an exception, is logged even when it holds a per cent sign.
+	 *
+	 * @param message the message, a format when parts are given
+	 * @param parts   the parts that compose the message, none to log the message as it is
+	 *
+	 * @return the message to log
+	 */
+	private static String compose(String message, Object... parts) {
+		return parts.length == 0 ? message : String.format(message, parts);
 	}
 
 	/**
