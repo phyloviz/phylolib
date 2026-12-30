@@ -55,8 +55,9 @@ public abstract class Optimization implements ICommand<Tree, Tree>, MatrixUse {
 		for (int i = 0; i < ids.length; i++)
 			index.put(ids[i], i);
 		String[] nodes = tree.ids();
-		// a node that is not a profile is internal: unnamed, written "_" in a tree read from a file, or, where nodes
-		// need not be profiles, any node inside the tree, whose label may be a support value
+		// a node that is not a profile is internal: unnamed, written "_" in a tree read from a file, or, where the
+		// leaves are the profiles, any node inside the tree, whatever its label, which may be a support value that is
+		// also the id of a profile
 		Map<Integer, Integer> degree = new HashMap<>();
 		tree.edges().forEach(e -> {
 			degree.merge(e.from(), 1, Integer::sum);
@@ -64,7 +65,8 @@ public abstract class Optimization implements ICommand<Tree, Tree>, MatrixUse {
 		});
 		SortedSet<Integer> internal = new TreeSet<>();
 		degree.forEach((v, d) -> {
-			if (v >= nodes.length || (!index.containsKey(nodes[v]) && (unnamed(nodes[v]) || (!nodesAreProfiles() && d > 1))))
+			if (v >= nodes.length || (!index.containsKey(nodes[v]) && unnamed(nodes[v]))
+					|| (!nodesAreProfiles() && d > 1))
 				internal.add(v);
 		});
 		if (nodesAreProfiles() && !internal.isEmpty())
