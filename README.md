@@ -20,17 +20,57 @@ Docker support, and a Nextflow pipeline for reproducible and containerized execu
 A pre-built [Docker image](https://hub.docker.com/r/phyloviz/phylolib) is available on Docker Hub.
 
 The unit tests and benchmarks developed for this library are available in
-the [test folder](https://github.com/phyloviz/phylolib/tree/master/PhyloLib/src/test/java/pt/ist/phylolib) of the code.
+the [test folder](https://github.com/phyloviz/phylolib/tree/master/PhyloLib/src/test/java/net/phyloviz/phylolib) of the code.
 
 The Javadoc documentation of the library can be found [here](https://phyloviz.github.io/phylolib/).
 
 ## Contents
 
+- [Choosing a consistent path](#choosing-a-consistent-path)
 - [Usage](#usage)
+  - [Commands](#commands)
+  - [Options](#options)
+  - [Examples](#examples)
+  - [goeBURST](#goeburst)
+  - [Memory](#memory)
+  - [Allelic profiles and missing calls](#allelic-profiles-and-missing-calls)
+  - [Filtering loci and isolates](#filtering-loci-and-isolates)
+  - [Branch lengths](#branch-lengths)
+  - [GrapeTree's MSTree V2](#grapetrees-mstree-v2)
+  - [Aligned sequences](#aligned-sequences)
+  - [Neighbour joining and hierarchical clustering](#neighbour-joining-and-hierarchical-clustering)
+  - [Improving neighbour-joining trees](#improving-neighbour-joining-trees)
+  - [Distance bounds and certain clusters](#distance-bounds-and-certain-clusters)
+  - [Warnings about combinations](#warnings-about-combinations)
 - [Installation](#installation)
+- [Testing](#testing)
 - [Docker](#docker)
 - [Reproducible Nextflow Pipeline](#reproducible-nextflow-pipeline)
 - [License](#license)
+
+## Choosing a consistent path
+
+![PhyloLib's two pipelines, for allelic profiles and for aligned sequences, from the input to the output](images/overview.png)
+
+The figure shows the two pipelines, for allelic profiles (left) and for aligned sequences or SNP matrices (right).
+Each row is a step, from the input at the top to the result at the bottom, and each box names the PhyloLib command or
+option for that step; follow one column down to choose a combination that fits together.
+
+- **Blue boxes** are consistent paths.
+- **Orange boxes** run, but rest on a strong assumption: counting a missing call as a difference, or a strict
+  molecular clock for UPGMA and WPGMA.
+- **Red text** marks where PhyloLib warns or stops, such as a Jukes-Cantor correction of allelic distances, or of a
+  proportion of 3/4 or more.
+- **Green boxes** are the certain and possible clusters of `cluster bounds`, between which the true clusters lie
+  whatever the missing calls are.
+- **Dashed boxes** are optional or skipped steps; grey boxes are data.
+
+The sections below explain each step: [missing calls](#allelic-profiles-and-missing-calls),
+[filtering](#filtering-loci-and-isolates), [MSTree V2](#grapetrees-mstree-v2),
+[aligned sequences](#aligned-sequences), [neighbour joining and hierarchical
+clustering](#neighbour-joining-and-hierarchical-clustering), [NNI and SPR](#improving-neighbour-joining-trees),
+[distance bounds](#distance-bounds-and-certain-clusters) and the [warnings](#warnings-about-combinations) PhyloLib
+gives for combinations that do not fit.
 
 ## Usage
 
@@ -47,11 +87,11 @@ Usage:
     phylolib help
     phylolib filter (loci|isolates) [options]
     phylolib cluster (bounds) [options]
-    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
+    phylolib distance (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura|f81|f84|tn93|logdet) [options]
     phylolib correction (jukescantor) [options]
     phylolib algorithm (goeburst|goeburstfullmst|edmonds|sl|cl|upgma|upgmc|wpgma|wpgmc|saitounei|studierkepler|unj) [options]
-    phylolib optimization (lbr) [options]
-    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|kimura) [options]
+    phylolib optimization (lbr|nni|spr) [options]
+    phylolib lengths (hamming|asymmetric|wgmlst|missingasdifference|asallele|pairdelete|pdistance|kimura|f81|f84|tn93|logdet) [options]
 
 Options:
     -o=<file>      --out=<file>       Where to write the result of the command it is given to, as <format>:<location>, with format (asymmetric|symmetric) for a matrix, (newick|nexus) for a tree or (tsv) for clusters
@@ -59,12 +99,15 @@ Options:
     -m=<file>      --matrix=<file>    Distance matrix to use instead of computing one, as <format>:<location> with format (asymmetric|symmetric)
     -t=<file>      --tree=<file>      Tree to optimize or to give new branch lengths instead of inferring one, as <format>:<location> with format (newick|nexus)
     -l=<number>    --lvs=<number>     goeburst: links only profiles that differ at no more loci than this; ties are broken as in PHYLOViZ [default: 3]
-    -f             --force-dense      goeburst, goeburstfullmst: keeps every distance in memory even when it exceeds the automatic 320 MiB budget
+    -f             --force-dense      algorithm, optimization: keeps every distance in memory even when the estimate exceeds the memory budget
                    --threshold=<p>    filter loci: smallest proportion, from 0 to 1, of profiles that must call a locus to keep it; filter isolates: smallest proportion of loci a profile must call to keep it [default: 0.95]
                    --cutoff=<number>  cluster bounds: largest number of differing loci between two profiles of the same cluster (required)
                    --tiebreak=<name>  edmonds: ranks the profiles from the most central (eburst|harmonic), rounds each distance to a whole number of loci and, among equal distances, prefers the edge from the more central profile, as GrapeTree's MSTree V2 (which uses harmonic)
                    --shortcut=<n>     edmonds: first attaches each profile to a more central profile at most n loci away, as GrapeTree's MSTree V2; auto is 2, 5, 10 or 20 by number of profiles
                    --weights=<name>   lbr: ranks the profiles from the most central (harmonic|eburst) to recraft branches, as GrapeTree's MSTree V2 [default: harmonic]
+                   --spr              nni: also improves the same tree by SPR and keeps the shorter tree, as FastME's -nB -s [default: false]
+                   --gamma=<alpha>    jukescantor, kimura, f81, f84, tn93: rates of the sites follow a gamma distribution of shape alpha, as FastME's -g
+                   --threads=<n>      any command: computes the distances in n threads, for it and the commands after it; the results do not change [default: 1]
 ```
 
 ### Commands
@@ -79,7 +122,7 @@ kind that can be repeated, such as `filter` and `optimization`, run in the order
 | `distance` | computes the distance between every pair of profiles | profiles | matrix |
 | `correction` | corrects distances for multiple substitutions at a site (sequence data) | matrix | matrix |
 | `algorithm` | infers a tree or minimum spanning tree from the distances | matrix | tree |
-| `optimization` | improves a tree by local rearrangements: `lbr` is the local branch recrafting of GrapeTree's MSTree V2 | tree | tree |
+| `optimization` | improves a tree by local rearrangements: `lbr` is the local branch recrafting of GrapeTree's MSTree V2; `nni` and `spr` improve a neighbour-joining tree under balanced minimum evolution, as FastME | tree | tree |
 | `lengths` | keeps the edges of a tree and sets each branch length to the distance between the two profiles it joins | tree and profiles | tree |
 
 Input comes from the option of the first command that needs it (`--dataset`, `--matrix` or `--tree`), and each later
@@ -89,17 +132,20 @@ command uses the result of the one before. A command writes its result only if i
 
 | Option | Used by | Purpose | Default |
 |---|---|---|---|
-| `-d`, `--dataset=<format>:<file>` | the first command that uses profiles | the profiles to analyse; `ml` for allelic profiles (MLST, cgMLST), `fasta` or `snp` for sequences | — |
+| `-d`, `--dataset=<format>:<file>` | the first command that uses profiles | the profiles to analyse; `ml` for allelic profiles (MLST, cgMLST, wgMLST), `fasta` for aligned sequences (including alignments of SNP sites written with bases), `snp` for SNP matrices of presence and absence (`0` and `1`) | — |
 | `-m`, `--matrix=<format>:<file>` | `correction`, `algorithm` | a distance matrix to use instead of computing one; `symmetric` or `asymmetric` | — |
-| `-t`, `--tree=<format>:<file>` | `optimization`, `lengths` | a tree to optimize or to give new branch lengths instead of inferring one; `newick` or `nexus` | — |
+| `-t`, `--tree=<format>:<file>` | `optimization`, `lengths` | a tree to optimize or to give new branch lengths instead of inferring one; `newick` or `nexus`, read as the Newick standard allows: quoted labels (`'S. aureus'`), comments in square brackets, and any number as a branch length, including negative ones, which neighbour joining can give, and exponents (`1e-5`) | — |
 | `-o`, `--out=<format>:<file>` | any command | where to write that command's result: `symmetric` or `asymmetric` for a matrix, `newick` or `nexus` for a tree, `tsv` for clusters | not written |
 | `--threshold=<p>` | `filter loci`, `filter isolates` | `filter loci` keeps a locus if at least this proportion of profiles call it; `filter isolates` keeps a profile if it calls at least this proportion of loci | 0.95 |
 | `--cutoff=<n>` | `cluster bounds` | the largest number of differing loci between two profiles of the same cluster, such as an outbreak cut-off | required |
 | `--tiebreak=<name>` | `edmonds` | ranks the profiles from the most central, by `eburst` (most single-locus variants, as goeBURST) or `harmonic` (smallest harmonic mean distance); rounds each distance to a whole number of loci and, among edges of equal length, prefers the one from the more central profile. GrapeTree's MSTree V2 uses `harmonic` | exact Edmonds |
 | `--shortcut=<n>` | `edmonds` | before Edmonds, attaches each profile directly to a more central profile at most n loci away, as GrapeTree's MSTree V2 does; `auto` is 2, 5, 10 or 20 for fewer than 3000, 10000, 30000 or more profiles | none |
 | `--weights=<name>` | `lbr` | how `lbr` ranks the profiles from the most central, `harmonic` or `eburst`, as for `--tiebreak` | harmonic |
+| `--spr` | `nni` | also improves the same starting tree by SPR, and keeps the shorter of the two, as FastME's `-nB -s` | off |
+| `--gamma=<α>` | `jukescantor`, `kimura`, `f81`, `f84`, `tn93` | lets the rates of the sites vary, following a gamma distribution of shape α (Jin and Nei 1990): the smaller α, the more the rates vary; as FastME's `-g` | equal rates |
+| `--threads=<n>` | any command | computes the distances in n threads, for this command and the ones after it; the distances, trees and messages are the same as with one thread, only faster (see [Memory](#memory)) | 1 |
 | `-l`, `--lvs=<n>` | `goeburst` | the level ℓ: links only profiles differing at no more than this many loci; each connected group is a clonal complex. Ties are broken as in PHYLOViZ (see below) | 3 |
-| `-f`, `--force-dense` | `goeburst`, `goeburstfullmst` | keeps every distance in memory even when that exceeds the automatic 320 MiB budget | off |
+| `-f`, `--force-dense` | `algorithm`, `optimization` | keeps every distance in memory even when the estimate exceeds the memory budget (see [Memory](#memory)) | off |
 
 ### Examples
 
@@ -183,37 +229,86 @@ phylolib distance pairdelete --dataset=ml:profiles.tsv --out=symmetric:pairdelet
 phylolib distance kimura --dataset=fasta:alignment.fasta : algorithm saitounei --out=newick:nj.nwk
 ```
 
+Or compute p-distances, correct them with Jukes and Cantor's model, and join neighbours without weighting:
+
+```
+phylolib distance pdistance --dataset=fasta:alignment.fasta : correction jukescantor : algorithm unj --out=newick:unj.nwk
+```
+
 **A tree from an existing matrix.** Skip the distance step and read the matrix instead:
 
 ```
 phylolib algorithm upgma --matrix=symmetric:distances.txt --out=newick:upgma.nwk
 ```
 
-### goeBURST and memory
+### goeBURST
 
 `algorithm goeburst` computes goeBURST at level `--lvs` (default: 3) as the PHYLOViZ desktop application does, and
 gives the same trees. Profiles at most ℓ loci apart are linked and each connected group is a clonal complex. Within
 each clonal complex the edges are chosen, among those of equal distance, by the single-, double- and triple-locus
 variants and the profiles further away, counted within the clonal complex, then by frequency and then by id.
-Identical profiles are handled as one sequence type whose frequency is the number of isolates, and each copy is
-attached to it with a branch of length 0 (this needs `--dataset`; with `--matrix` alone every profile has frequency
-1). When estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it may use
-threshold-filtered storage retaining only distances through ℓ, or through 3 if ℓ is smaller, as the triple-locus
-variants are always counted; `--force-dense` retains all distances instead without changing goeBURST's results.
+Identical profiles, with the same calls at every locus, missing ones included, are handled as one sequence type whose
+frequency is the number of isolates, and each copy is attached to it with a branch of length 0 (this needs
+`--dataset`; with `--matrix` alone every profile has frequency 1). Profiles at distance 0 that are not identical,
+because a missing call hides a difference, stay apart, joined by a branch of length 0.
 `algorithm goeburstfullmst` builds one complete goeBURST Full MST from a symmetric, complete matrix of positive
-integral LV distances. Matrix-only input has equal-frequency tie semantics because profile frequencies are not stored
-in the matrix format. When estimated complete dense storage exceeds the automatic 320 MiB raw-distance budget, it
-requires `--force-dense`, because the only current complete-pairwise storage is heap-backed dense storage.
-`--force-dense` changes storage only; it never changes an algorithm's distance scope.
+integral LV distances, breaking ties by the variants at every level. Matrix-only input has equal-frequency tie semantics
+because profile frequencies are not stored in the matrix format.
+
+### Memory
+
+Each distance is computed only once whenever the distances fit in memory, and a command that cannot fit stops before
+it starts, saying how much memory it needs, instead of running out of memory midway. Before a command that reads a
+matrix starts, PhyloLib estimates, without computing any distance, the memory it needs: every distance of the matrix,
+8 bytes each (the lower triangle of a symmetric matrix), and what the command keeps besides, such as its own copy of the
+distances. It compares the estimate with a budget of 90% of the maximum Java heap, and keeps the distances in one of
+three ways:
+
+| The command | The estimate fits | It does not fit, distances computed from `--dataset` | It does not fit, matrix read from `--matrix` |
+|-------------|-------------------|------------------------------------------------------|---------------------------------------------|
+| `goeburst`, which needs only the pairs up to ℓ loci apart (or 3, as the triple-locus variants are counted) | every distance, each computed once | only the distances up to ℓ, each computed once | only the distances up to ℓ |
+| `goeburstfullmst`, which reads every pair a few times and in order | every distance, each computed once | none: each distance is computed when it is read | stops with an error |
+| `sl`, `cl`, `upgma`, `wpgma`, `upgmc`, `wpgmc`, `saitounei`, `studierkepler`, `unj`, `edmonds`, and `optimization` `lbr`, `nni` and `spr`, which copy every distance into their own tables | every distance, each computed once | none: each distance is computed as the command copies it, if its own tables fit; otherwise it stops with an error | stops with an error |
+
+The distances kept are passed on to the commands that follow, which do not compute them again. With `--threads=n`,
+they are computed in n threads, each row of the matrix by one thread; the distances are the same, and an error, such
+as an undefined distance, names the same pair as with one thread. The algorithms themselves run in one thread, so the
+trees do not depend on the number of threads. For example, on a computer with 8 cores:
+
+```
+phylolib distance tn93 --threads=8 --dataset=fasta:alignment.fasta : algorithm studierkepler --out=newick:tn93.nwk
+```
+
+With `--force-dense`, `algorithm` and `optimization` keep every distance whatever the estimate, and may then run out
+of memory. Writing a matrix with `--out` reads every distance before the file is opened, so that a distance that
+cannot be computed, such as a corrected distance between saturated sequences, stops PhyloLib before it writes anything.
+
+The maximum Java heap is set with `-Xmx`; by default, Java takes a quarter of the memory of the computer. For example,
+with 16 GB for PhyloLib:
+
+```
+PHYLOLIB_OPTS=-Xmx16g build/install/phylolib/bin/phylolib distance hamming --dataset=ml:profiles.tsv : algorithm upgma --out=newick:upgma.nwk
+java -Xmx16g -jar build/libs/PhyloLib-1.0.0.jar distance hamming --dataset=ml:profiles.tsv : algorithm upgma --out=newick:upgma.nwk
+```
+
+As a guide, a symmetric matrix of 10 000 profiles takes 400 MB; neighbour joining and the hierarchical clusterings
+keep another 400 MB, and UNJ 800 MB. `edmonds` without `--tiebreak` and `--shortcut` keeps at most 12 bytes for
+every ordered pair of profiles (1.2 GB for 10 000 profiles). MSTree V2 (`--tiebreak` or `--shortcut`) copies the
+distances as GrapeTree does, which takes about 24 bytes for every ordered pair of profiles besides the matrix (2.4 GB
+for 10 000 profiles, 9.6 GB for 20 000), and then 12 bytes for every ordered pair of the distinct profiles left after
+its shortcuts. For example, MSTree V2 of 5000 simulated cgMLST profiles ran with a heap of 1 GB.
 
 ### Allelic profiles and missing calls
 
 In `ml` datasets each line is a profile id followed by one allele call per locus, separated by tabs; a first line
-without any allele is a header and is skipped. Alleles are non-negative integers, also written as `INF-12` or `*12`
-(leading zeros are ignored). The allele `0` and the codes `-`, `?`, `N`, `NA`, `LNF`, `PLNF`, `ASM`, `ALM`, `NIPH`,
-`NIPHEM`, `PLOT3`, `PLOT5`, `LOTSC` and `PAMA` (in any case), as well as an empty field, are missing calls. Any other
-value is treated as a missing call at that locus and reported as unrecognised. A profile without any called locus is
-ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
+without any numbered allele is a header and is skipped. The allele `0` and the codes `-`, `?`, `N`, `NA`, `LNF`,
+`PLNF`, `ASM`, `ALM`, `NIPH`, `NIPHEM`, `PLOT3`, `PLOT5`, `LOTSC` and `PAMA` (in any case), as well as an empty field,
+are missing calls. Numbered alleles are non-negative integers, also written as `INF-12` or `*12` (leading zeros are
+ignored). Any other value is an allele label, such as a hashed allele (for example from chewBBACA's
+`--hash-profiles`), compared exactly as written: `aB` and `Ab` are different alleles, as hashes in Base64 can be.
+PhyloLib reports how many calls are labels rather than numbers, with examples, so that a typing mistake in numbered
+data can be seen. A file of hashed profiles needs a header line, or its first profile is read as one. A profile
+without any called locus is ignored. After reading, PhyloLib reports how many profiles and loci were read and how many calls are missing.
 
 `distance hamming` compares only the loci called in both profiles and counts those that differ (pairwise deletion),
 so a missing call never adds to the distance. `distance asymmetric` compares only the loci called in the second
@@ -281,9 +376,122 @@ MSTree V2 (Zhou et al., 2018) is built in PhyloLib from four steps, each usable 
    the lengths GrapeTree writes.
 
 Each step follows the corresponding function of GrapeTree's `grapetree/module/MSTrees.py`, including the rounding of
-its internal lengths and its single-precision arithmetic, and the whole pipeline gives the same tree as GrapeTree with
-its Edmonds program on simulated datasets with missing calls and repeated profiles. Without that program GrapeTree
-falls back to another implementation, which can give a different tree.
+its internal lengths and its single-precision arithmetic. Where profiles are equally central, or edges equally long,
+PhyloLib takes them in the order of the input, while GrapeTree first sorts the distinct profiles by their allele labels
+read as text (the last locus first). When there are no such ties, as is usual with cgMLST, the whole pipeline gives
+the same tree as GrapeTree 3.0 with its Edmonds program: so it did for 1200 cgMLST profiles, 865 *Listeria* cgMLST
+profiles with missing calls, and simulated profiles with missing calls and repeated profiles. With
+many ties, as with 7-locus MLST, the tree can differ from GrapeTree's; given the profiles in the order in which
+GrapeTree sorts them, it is again the same. With `--tiebreak=eburst` and `lbr --weights=eburst` (GrapeTree's
+`-m MSTree --heuristic eBurst --recraft`) the recrafting can also differ where GrapeTree's likelihood test is nearly
+tied, because GrapeTree computes it in single precision with NumPy, whose logarithms may differ in the last digit
+from one processor to another, and PhyloLib in double precision. Without its Edmonds program GrapeTree falls back to
+another implementation, which can give a different tree.
+
+`edmonds` uses the version of Edmonds' algorithm that Tarjan (1977) gave for dense graphs, as GrapeTree's Edmonds
+program does, with the corrections of Camerini et al. (1979): the graph of a distance matrix is complete, so each
+profile, and each contracted cycle, keeps the edges into it in a list, which takes about n² steps in all, instead of
+the n² log n of the version with mergeable heaps for sparse graphs. Among edges of equal weight it chooses the one
+with the smaller, then the larger, end, so its trees do not depend on the order in which the profiles are read
+within the input.
+
+### Aligned sequences
+
+`--dataset=fasta:<file>` reads aligned nucleotide sequences, in upper or lower case. `A`, `C`, `G` and `T` are bases; a
+gap (`-`), `N`, `?` and the IUPAC codes for two or more bases (`R Y S W K M B D H V`) are missing sites, and the number
+of ambiguous bases read as missing is logged. Any other character, such as `X` or a digit, makes the whole sequence
+invalid, and it is left out with a warning.
+
+The distances for sequences compare only the sites called in both sequences (pairwise deletion):
+
+| Command | What it computes | Same values as |
+|---|---|---|
+| `distance hamming` | The number of differing sites, the SNP distance. | snp-dists (default options) |
+| `distance pdistance` | The proportion of differing sites, from 0 to 1. Works for allelic profiles too, as the proportion of differing loci. | scikit-bio `pdist`; FastME `-dp` |
+| `distance pdistance : correction jukescantor` | The Jukes and Cantor (1969) estimate of substitutions per site, `−¾ ln(1 − 4p/3)`. | scikit-bio `jc69`; FastME `-dJ` |
+| `distance kimura` | The Kimura (1980) two-parameter estimate, `−½ ln(1 − 2P − Q) − ¼ ln(1 − 2Q)`, with P and Q the proportions of transitions and transversions. | scikit-bio `k2p`; FastME `-dK` |
+| `distance f81` | Felsenstein (1981): Jukes and Cantor with unequal base frequencies. | scikit-bio `f81`; FastME `-d1` |
+| `distance f84` | F84 (Felsenstein 1984; Kishino and Hasegawa 1989): Kimura's two parameters with unequal base frequencies. | scikit-bio `f84`; FastME `-d4` |
+| `distance tn93` | Tamura and Nei (1993): unequal base frequencies, and different rates for transitions between purines, transitions between pyrimidines and transversions. | scikit-bio `tn93`; FastME `-dT` |
+| `distance logdet` | LogDet (Lockhart et al. 1994), or paralinear (Lake 1994), `−¼ (ln det F − ½ ln Π f · Π g)`: does not assume that base frequencies stay the same along the tree; no gamma form. | scikit-bio `paralin` (the formula is also that of PHYLIP's `dnadist`). FastME's `-dL` uses another formula, with `−½ ln det F` |
+
+`kimura`, `jukescantor`, `f81`, `f84`, `tn93` and `logdet` model four nucleotides, so they warn on allelic profiles and on `snp` matrices of
+presence and absence, whose sites have two states; `hamming`, `pdistance` and `cluster bounds` apply to both. A SNP
+alignment written with bases, such as the core alignment of snippy or the output of snp-sites, is read with
+`--dataset=fasta:`, and then all of them apply.
+
+`f81`, `f84` and `tn93` use the base frequencies of the whole alignment, as FastME and ape do: the proportion of A, C,
+G and T among all the bases, leaving out missing sites. When the alignment has missing sites, FastME divides the counts
+by the number of all the sites instead, so that its frequencies do not add up to 1 and its values differ slightly;
+scikit-bio gives the same values as PhyloLib when given these frequencies. `jukescantor`, `kimura`, `f81`, `f84` and
+`tn93` take `--gamma=α` for rates that vary among sites:
+
+```
+phylolib distance tn93 --gamma=0.5 --dataset=fasta:alignment.fasta : algorithm studierkepler --out=newick:tn93.nwk
+```
+
+These estimates are undefined for a pair with no site called in both, or too divergent for the model (`p ≥ 3/4` for
+Jukes and Cantor, `1 − 2P − Q ≤ 0` or `1 − 2Q ≤ 0` for Kimura). PhyloLib then stops with an error that names the pair,
+before writing any output. Other tools differ here: scikit-bio gives `NaN`, and FastME writes 5.0. To go on, remove
+one of the two sequences, or use `pdistance`, which is always defined when the pair shares a site.
+
+### Neighbour joining and hierarchical clustering
+
+These algorithms build a tree from any distance matrix. Each one was compared with a reference implementation on
+random matrices, and gives the same trees, topology and branch lengths:
+
+| Algorithm | What it does | Same trees as |
+|---|---|---|
+| `saitounei` | Neighbour joining as in Saitou and Nei (1987): the distance to a joined pair is the average of the two distances (eq. 5), and the branch above a joined pair is shortened by half the distance between the pair. | `studierkepler`; FastME `-m N -w none`; scikit-bio `nj`; Biopython `nj` |
+| `studierkepler` | Neighbour joining as in Studier and Keppler (1988), the form most tools use: the branch lengths are subtracted from the distances to a joined pair. | FastME `-m N -w none`; scikit-bio `nj`; Biopython `nj` |
+| `unj` | Unweighted neighbour joining (Gascuel 1997): a cluster counts as many profiles as it holds, so profiles in large clusters are not down-weighted. | FastME `-m U -w none`; DecentTree `-t UNJ` |
+| `sl`, `cl`, `upgma`, `wpgma` | Single linkage, complete linkage, average linkage (UPGMA) and weighted average linkage (WPGMA). | SciPy `linkage` with `single`, `complete`, `average` and `weighted` |
+| `upgmc`, `wpgmc` | Centroid linkage (UPGMC) and median linkage (WPGMC), with the Lance–Williams formulas applied to the distances as given. | SciPy `linkage` with `centroid` and `median`, which square Euclidean distances first: give PhyloLib squared Euclidean distances to get SciPy's trees |
+
+`saitounei` and `studierkepler` are two forms of the same method and give the same trees (Gascuel 1994). The neighbour
+joining trees are unrooted, and PhyloLib roots them at the midpoint. When several pairs have the same criterion, the
+method allows any of them; PhyloLib joins the first in the order of the input (by the later profile, then by the
+earlier), as FastME does, and the joined pair takes the place of the later profile. `studierkepler` and `unj` also
+compute the branch lengths and the distances with FastME's formulas, in the same order, so they give FastME's trees
+also when pairs tie. Other tools may pick other pairs then, and so give other trees that the method also allows.
+
+The hierarchical clusterings find the clusters with the algorithms SciPy's `linkage` uses, ported from SciPy 1.18: the
+minimum spanning tree for `sl` (Gower and Ross 1969), the nearest-neighbour chain for `cl`, `upgma` and `wpgma`
+(Murtagh 1983; Müllner 2011), and Müllner's generic algorithm (2011) for `upgmc` and `wpgmc`. Each gives the hierarchy
+that joining the closest pair at every step gives, in about n² steps instead of n³; among equal distances, they choose
+as SciPy does, so `sl`, `cl`, `upgma` and `wpgma` give SciPy's trees, ties included. `upgmc` and `wpgmc` give SciPy's
+trees on squared Euclidean distances up to rounding: SciPy takes square roots of the distances and squares them back,
+which may break a tie the other way.
+
+```
+phylolib algorithm unj --matrix=symmetric:distances.txt --out=newick:unj.nwk
+phylolib algorithm upgma --matrix=symmetric:distances.txt --out=newick:upgma.nwk
+```
+
+### Improving neighbour-joining trees
+
+Neighbour joining joins one pair at a time and never goes back, so its tree is not always the shortest under the
+criterion it follows, balanced minimum evolution. `optimization nni` and `optimization spr` improve the tree under that
+criterion, as FastME does after building its tree, and give the same trees as FastME 2.1.6:
+
+| Command | What it does | Same trees as |
+|---|---|---|
+| `optimization nni` | Nearest neighbour interchanges (Desper and Gascuel 2002): around each internal branch, two subtrees may swap; the swap that shortens the tree most is made, until none does. | FastME `-nB` |
+| `optimization spr` | Subtree pruning and regrafting (Hordijk and Gascuel 2005): a subtree may be cut and joined to any other branch; the move that shortens the tree most is made, until none does. SPR includes the NNI moves and searches more widely. | FastME `-s` |
+| `optimization nni --spr` | Both, each from the same tree, keeping the shorter tree. | FastME `-nB -s` |
+
+The branches of an improved tree get the lengths of balanced minimum evolution. The steps need a binary tree whose
+leaves are the profiles, such as a tree from `saitounei`, `studierkepler` or `unj`, and stop with an error on a
+minimum spanning tree. They also run on a tree of the UPGMA family, but the result is then no longer ultrametric. Note
+that FastME's `-n` without `B` after UNJ is the least-squares NNI, which PhyloLib does not have.
+
+```
+phylolib distance pdistance --dataset=fasta:alignment.fasta : correction jukescantor : algorithm studierkepler : optimization nni --spr --out=newick:me.nwk
+```
+
+As `studierkepler` and `unj` give FastME's trees, ties included, the improved trees are FastME's too, also when no
+move shortens the tree and FastME keeps either the neighbour-joining lengths or the balanced ones by a rounding
+difference in the last digits.
 
 ### Distance bounds and certain clusters
 
@@ -304,6 +512,14 @@ ST3     2        1         3
 not depending on the missing calls. When `certain` and `possible` agree for a profile, its cluster does not depend on
 missing data. With t equal to a goeBURST level, the clusters are the clonal complexes at that level. Filtering loci
 first narrows the bounds.
+
+The same holds for aligned sequences, with sites in place of loci: a missing site (a gap, `N`, `?` or an IUPAC code)
+may or may not hide a SNP, so the bounds are numbers of SNPs, and the clusters are those of a threshold of t SNPs, as
+used to find outbreak clusters. The bounds are for counts of differences only, not for `pdistance` or `kimura`:
+
+```
+phylolib cluster bounds --cutoff=12 --dataset=fasta:alignment.fasta --out=tsv:clusters.tsv
+```
 
 ### Warnings about combinations
 
@@ -330,16 +546,42 @@ You can also run the JAR directly:
 java -jar build/libs/PhyloLib-1.0.0.jar help
 ```
 
+## Testing
+
+To run the unit tests, open the terminal in the `PhyloLib` folder and run:
+
+```
+./gradlew test
+```
+
+Gradle prints a summary, and the full report is in `build/reports/tests/test/index.html`.
+
 ## Docker
 
-To build a Docker image for this project and execute it, you should:
+PhyloLib can also run in a Docker container, without installing Java.
 
-1. Install Docker and run `./gradlew jar` to compile the JAR.
-2. Open the terminal in the `PhyloLib` folder.
-3. Run the command `docker build -t phylolib:1.0.0 .` to build the Docker image.
-4. Run the command
-   `docker run --rm -v $HOME/<DIRECTORY>/files:/files -v $HOME/<DIRECTORY>/logs:/logs phylolib:1.0.0 phylolib help` to
-   execute the Docker image.
+1. Install Docker, if you do not have it: [Docker Desktop](https://www.docker.com/products/docker-desktop/) on macOS
+   and Windows, or [Docker Engine](https://docs.docker.com/engine/install/) on Linux. `docker --version` checks that it
+   is installed.
+2. Get the PhyloLib image, in one of two ways:
+   - download a released version from [Docker Hub](https://hub.docker.com/r/phyloviz/phylolib), for example
+     ```
+     docker pull phyloviz/phylolib:1.0.0
+     ```
+   - or build it from this repository, in the `PhyloLib` folder:
+     ```
+     ./gradlew jar
+     docker build -t phyloviz/phylolib:1.0.0 .
+     ```
+3. Run PhyloLib on the files of the current folder:
+   ```
+   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/data -w /data phyloviz/phylolib:1.0.0 \
+       phylolib distance hamming --dataset=ml:profiles.tsv : algorithm goeburst --out=newick:tree.nwk
+   ```
+   `-v "$PWD":/data` makes the current folder visible inside the container as `/data`, and `-w /data` runs PhyloLib
+   there, so files are named as in the folder; `-u` makes the files PhyloLib writes belong to you rather than to the
+   container's administrator; `--rm` removes the container when PhyloLib finishes. To give Java more memory, add
+   `-e JAVA_TOOL_OPTIONS=-Xmx16g` before the image name. `docker run --rm phyloviz/phylolib:1.0.0` prints the help.
 
 Release images are published for both `linux/amd64` and `linux/arm64`. To build and publish a multi-platform image
 manually, use Docker Buildx from the `PhyloLib` folder:

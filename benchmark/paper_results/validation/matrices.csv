@@ -1,0 +1,28 @@
+dataset,distance,algorithm,optimization,result,largest_length_difference
+mlst1000.tsv,hamming,saitounei,none,same,4.44e-16
+mlst1000.tsv,hamming,studierkepler,none,same,6.94e-18
+mlst1000.tsv,hamming,studierkepler,nni,same,6.94e-18
+mlst1000.tsv,hamming,studierkepler,spr,same,6.94e-18
+mlst1000.tsv,hamming,studierkepler,nni --spr,same,6.94e-18
+mlst1000.tsv,hamming,unj,none,same,6.94e-18
+mlst1000.tsv,hamming,unj,nni,same,6.94e-18
+mlst1000.tsv,hamming,unj,spr,same,6.94e-18
+mlst1000.tsv,hamming,unj,nni --spr,same,6.94e-18
+miss400.tsv,hamming,saitounei,none,same,2.84e-14
+miss400.tsv,hamming,studierkepler,none,same,6.94e-18
+miss400.tsv,hamming,studierkepler,nni,same,6.94e-18
+miss400.tsv,hamming,studierkepler,spr,same,6.94e-18
+miss400.tsv,hamming,studierkepler,nni --spr,same,6.94e-18
+miss400.tsv,hamming,unj,none,same,6.94e-18
+miss400.tsv,hamming,unj,nni,same,6.94e-18
+miss400.tsv,hamming,unj,spr,same,6.94e-18
+miss400.tsv,hamming,unj,nni --spr,same,6.94e-18
+aln300.fasta,kimura,saitounei,none,same,1.09e-16
+aln300.fasta,kimura,studierkepler,none,same,6.94e-18
+aln300.fasta,kimura,studierkepler,nni,same,6.94e-18
+aln300.fasta,kimura,studierkepler,spr,same,6.94e-18
+aln300.fasta,kimura,studierkepler,nni --spr,same,6.94e-18
+aln300.fasta,kimura,unj,none,same,6.94e-18
+aln300.fasta,kimura,unj,nni,same,6.94e-18
+aln300.fasta,kimura,unj,spr,same,6.94e-18
+aln300.fasta,kimura,unj,nni --spr,same,6.94e-18

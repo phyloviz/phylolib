@@ -1,0 +1,107 @@
+command,threads,result
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance missingasdifference,2,same as 1 thread
+distance missingasdifference,4,same as 1 thread
+distance pairdelete,2,same as 1 thread
+distance pairdelete,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+cluster bounds --cutoff=5,2,same as 1 thread
+cluster bounds --cutoff=5,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance missingasdifference,2,same as 1 thread
+distance missingasdifference,4,same as 1 thread
+distance pairdelete,2,same as 1 thread
+distance pairdelete,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+cluster bounds --cutoff=5,2,same as 1 thread
+cluster bounds --cutoff=5,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance missingasdifference,2,same as 1 thread
+distance missingasdifference,4,same as 1 thread
+distance pairdelete,2,same as 1 thread
+distance pairdelete,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+cluster bounds --cutoff=5,2,same as 1 thread
+cluster bounds --cutoff=5,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance missingasdifference,2,same as 1 thread
+distance missingasdifference,4,same as 1 thread
+distance pairdelete,2,same as 1 thread
+distance pairdelete,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+cluster bounds --cutoff=5,2,same as 1 thread
+cluster bounds --cutoff=5,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance missingasdifference,2,same as 1 thread
+distance missingasdifference,4,same as 1 thread
+distance pairdelete,2,same as 1 thread
+distance pairdelete,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance hamming,2,same as 1 thread
+distance hamming,4,same as 1 thread
+distance asymmetric,2,same as 1 thread
+distance asymmetric,4,same as 1 thread
+cluster bounds --cutoff=5,2,same as 1 thread
+cluster bounds --cutoff=5,4,same as 1 thread
+distance pdistance,2,same as 1 thread
+distance pdistance,4,same as 1 thread
+distance kimura,2,same as 1 thread
+distance kimura,4,same as 1 thread
+distance f81,2,same as 1 thread
+distance f81,4,same as 1 thread
+distance f84,2,same as 1 thread
+distance f84,4,same as 1 thread
+distance tn93,2,same as 1 thread
+distance tn93,4,same as 1 thread
+distance logdet,2,same as 1 thread
+distance logdet,4,same as 1 thread
+distance pdistance,2,same as 1 thread
+distance pdistance,4,same as 1 thread
+distance wgmlst,2,same as 1 thread
+distance wgmlst,4,same as 1 thread

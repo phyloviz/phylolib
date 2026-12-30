@@ -1,0 +1,31 @@
+case,n,full_heap_mb,smallest_heap_mb,bytes_per_pair,seconds_at_smallest_heap,runs,note
+mstreev2,500,6144,18,151.30,2.03,11,
+goeburst,500,6144,12,100.87,2.08,9,finished even with the smallest heap tried
+nj_profiles,500,6144,12,100.87,2.28,9,finished even with the smallest heap tried
+upgma_matrix,500,6144,12,100.87,0.57,9,finished even with the smallest heap tried
+cluster_bounds_profiles,500,6144,12,100.87,2.48,9,finished even with the smallest heap tried
+nj_sequences,500,6144,12,100.87,1.43,9,finished even with the smallest heap tried
+cluster_bounds_sequences,500,6144,12,100.87,0.72,9,finished even with the smallest heap tried
+mstreev2,1000,6144,51,107.06,4.69,11,
+goeburst,1000,6144,21,44.08,2.68,11,
+nj_profiles,1000,6144,21,44.08,4.14,11,
+upgma_matrix,1000,6144,12,25.19,0.62,9,finished even with the smallest heap tried
+cluster_bounds_profiles,1000,6144,12,25.19,5.44,9,finished even with the smallest heap tried
+nj_sequences,1000,6144,15,31.49,9.91,11,
+cluster_bounds_sequences,1000,6144,12,25.19,1.88,9,finished even with the smallest heap tried
+mstreev2,2000,6144,174,91.27,15.20,10,
+goeburst,2000,6144,45,23.60,8.07,11,
+nj_profiles,2000,6144,51,26.75,17.52,11,
+upgma_matrix,2000,6144,36,18.88,0.92,11,
+cluster_bounds_profiles,2000,6144,21,11.02,15.44,11,
+nj_sequences,2000,6144,45,23.60,23.40,11,
+cluster_bounds_sequences,2000,6144,12,6.29,6.10,9,finished even with the smallest heap tried
+mstreev2,5000,6144,1008,84.57,96.41,7,
+goeburst,5000,6144,72,6.04,49.79,11,
+nj_profiles,5000,6144,144,12.08,161.11,10,
+upgma_matrix,5000,6144,216,18.12,2.63,10,
+cluster_bounds_profiles,5000,6144,45,3.78,80.74,11,
+nj_sequences,5000,6144,126,10.57,257.37,10,
+cluster_bounds_sequences,5000,6144,24,2.01,31.42,11,
+me_nni_spr,500,6144,33,277.38,3.53,11,
+me_nni_spr,1000,6144,120,251.91,36.01,10,
